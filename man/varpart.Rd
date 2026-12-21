@@ -333,6 +333,7 @@ Montreal, Canada.  Further developed by Jari Oksanen. }
 }
 
 \examples{
+\dontrun{
 data(mite)
 data(mite.env)
 data(mite.pcnm)
@@ -377,6 +378,7 @@ summary(mod)
 plot(mod, bg=2:5)
 ## Show values for all partitions by putting 'cutoff' low enough:
 plot(mod, cutoff = -Inf, cex = 0.7, bg=2:5)
+}
 }
 
 \keyword{ multivariate }

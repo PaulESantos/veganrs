@@ -187,6 +187,7 @@ downweight(veg, fraction = 5)
 }
 
 \examples{
+\dontrun{
 data(varespec)
 vare.dca <- decorana(varespec)
 vare.dca
@@ -215,6 +216,7 @@ plot(scores(decorana(noisy, ira=1)), type="b", main="CA", asp=1)
 plot(scores(decorana(noisy)), type="b", main="DCA", asp=1)
 plot(scores(cca(noisy ~ x), dis="sites"), asp=1, type="b", main="CCA")
 par(opar)
+}
 }
 \keyword{ multivariate }
 

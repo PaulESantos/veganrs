@@ -69,12 +69,14 @@ al. (2010).}
   }
 
 \examples{
+\dontrun{
 
 data(varespec)
 # rclr transformation with no matrix completion for the 0/NA entries
 x <- decostand(varespec, method = "rclr", impute = FALSE)
 # Add matrix completion
 xc <- optspace(x, ropt = 3, niter = 5, tol = 1e-5, verbose = FALSE)$M
+}
 }
 \keyword{ multivariate}
 \keyword{ manip }

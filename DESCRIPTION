@@ -66,7 +66,7 @@ Description: Tidyverse-compatible ordination methods, diversity analysis, and
 License: GPL-2
 Encoding: UTF-8
 BugReports: https://github.com/vegandevs/vegan/issues
-URL: https://vegandevs.github.io/vegan/, https://github.com/vegandevs/vegan
+URL: https://vegandevs.github.io/vegan/, https://github.com/vegandevs/vegan, https://paulesantos.github.io/veganrs/
 Config/roxygen2/version: 8.1.1
 Roxygen: list(roclets = c("rd"))
 Config/testthat/edition: 3

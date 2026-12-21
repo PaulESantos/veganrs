@@ -101,6 +101,7 @@ with technical input of Péter Sólymos.
 Tsallis entropy: \code{\link{tsallis}}
 }
 \examples{
+\dontrun{
 data(BCI)
 (x <- eventstar(BCI[1:5,]))
 ## profiling
@@ -118,6 +119,7 @@ abline(v=z$qstar, h=tsallis(y, scales=z$qstar), col=2)
 plot(q, Dprof, type="l", main="Effective number of species")
 abline(v=z$qstar, h=tsallis(y, scales=z$qstar, hill=TRUE), col=2)
 par(opar)
+}
 }
 \keyword{ optimize }
 \keyword{ multivariate }

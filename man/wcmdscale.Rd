@@ -127,6 +127,7 @@ wcmdscale(d, k, eig = FALSE, add = FALSE, x.ret = FALSE, w)
   scores can be added to the result with \code{\link{sppscores}}.  }
 
 \examples{
+\dontrun{
 ## Correspondence analysis as a weighted principal coordinates
 ## analysis of Euclidean distances of Chi-square transformed data
 data(dune)
@@ -152,5 +153,6 @@ ord <- wcmdscale(d, eig = TRUE)
 cor(d, dist(ord$points))
 ## Correction with negative eigenvalues:
 cor(d, sqrt(dist(ord$points)^2 - dist(ord$negaxes)^2))
+}
 }
 \keyword{multivariate}

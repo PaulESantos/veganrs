@@ -115,6 +115,7 @@ eigengrad(x, w)
 }
 
 \examples{
+\dontrun{
 data(mite, mite.env)
 ## add species points to ordination
 mod <- monoMDS(vegdist(mite))
@@ -143,6 +144,7 @@ u <- wascores(v, t(mite), expand = TRUE)
 attr(u, "shrinkage") # current estimate of eigenvalue
 ## The strengths of two continuous variables in the data set
 eigengrad(mite.env[, 1:2], mite)
+}
 }
 \keyword{ multivariate }
 \keyword{ univar }

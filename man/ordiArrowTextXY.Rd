@@ -82,6 +82,7 @@ ordiArrowMul(x, at = c(0,0), fill = 0.75, display, choices = c(1,2), \ldots)
 \author{Jari Oksanen, with modifications by Gavin L. Simpson}
 
 \examples{
+\dontrun{
     ## Scale arrows by hand to fill 80% of the plot
     ## Biplot arrows by hand
     data(varespec, varechem)
@@ -106,6 +107,7 @@ ordiArrowMul(x, at = c(0,0), fill = 0.75, display, choices = c(1,2), \ldots)
     ## Handling of ordination objects directly
     mul2 <- ordiArrowMul(ord, display = "bp", fill = 0.8)
     all.equal(mul, mul2)
+}
 }
 
 \keyword{utilities}

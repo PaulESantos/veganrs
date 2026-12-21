@@ -1,8 +1,8 @@
 ---
-title: "Benchmark: vegan clásico (C) vs veganrs (Rust)"
+title: "Benchmark: Classic vegan (C/Fortran) vs veganrs (Rust)"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Benchmark: vegan clásico (C) vs veganrs (Rust)}
+  %\VignetteIndexEntry{Benchmark: Classic vegan (C/Fortran) vs veganrs (Rust)}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -14,43 +14,52 @@ has_both <- requireNamespace("vegan", quietly = TRUE) &&
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  out.width = "100%",
   eval = has_both
 )
 ```
 
-## Objetivo
+## Objective
 
-Esta viñeta compara de forma reproducible el **`vegan` clásico** (backend en **C**) frente a **`veganrs`** (backend en **Rust** vía C-ABI estático `vegan_rs`) en dos dimensiones:
+This vignette provides a reproducible comparison between **classic `vegan`** (C/Fortran native backend) and **`veganrs`** (100% **Rust** backend exposed through the static C-ABI library `vegan_rs`) across two dimensions:
 
-1. **Equivalencia numérica** (`all.equal()` con tolerancia de punto flotante).
-2. **Velocidad de ejecución** en múltiples tamaños de matriz e índices de disimilitud.
+1. **Numerical equivalence** (`all.equal()` within floating-point tolerance).
+2. **Execution speed** across multiple matrix scales, dissimilarity indices, graph algorithms, diversity/rarefaction routines, permutation tests, and ordination kernels.
 
 ```{r info}
 if (requireNamespace("veganrs", quietly = TRUE)) {
   print(veganrs::vrs_backend())
 }
 if (requireNamespace("vegan", quietly = TRUE)) {
-  cat("vegan versión:", as.character(utils::packageVersion("vegan")), "\n")
+  cat("vegan version:", as.character(utils::packageVersion("vegan")), "\n")
 }
 ```
 
-## Helper de medición
+## Measurement Helper
 
-Si el paquete `bench` está instalado se usa `bench::mark()` (con medianas, iteraciones por segundo y asignación de memoria); en caso contrario, se usa un fallback con `system.time()` en R base.
+If the `bench` package is installed, timings use `bench::mark()` (reporting medians in milliseconds); otherwise, a base R fallback using `system.time()` is applied.
 
 ```{r helper}
-measure_pair <- function(expr_vegan, expr_veganrs, label, reps = 10L) {
+measure_pair <- function(expr_vegan, expr_veganrs, label,
+                         category = "other", reps = 10L,
+                         extract = as.numeric, tol = 1e-12,
+                         check_eq = TRUE) {
   ev_v <- substitute(expr_vegan)
   ev_r <- substitute(expr_veganrs)
   pf <- parent.frame()
 
-  res_v <- eval(ev_v, envir = pf)
-  res_r <- eval(ev_r, envir = pf)
-  eq <- isTRUE(all.equal(as.numeric(res_v), as.numeric(res_r), tolerance = 1e-12))
+  eq <- NA
+  if (isTRUE(check_eq)) {
+    res_v <- eval(ev_v, envir = pf)
+    res_r <- eval(ev_r, envir = pf)
+    eq <- isTRUE(all.equal(extract(res_v), extract(res_r), tolerance = tol))
+  }
 
   if (requireNamespace("bench", quietly = TRUE)) {
     bm <- bench::mark(
-      vegan_c = eval(ev_v, envir = pf),
+      vegan_classic = eval(ev_v, envir = pf),
       veganrs_rust = eval(ev_r, envir = pf),
       iterations = reps,
       check = FALSE
@@ -65,6 +74,7 @@ measure_pair <- function(expr_vegan, expr_veganrs, label, reps = 10L) {
   }
 
   tibble::tibble(
+    category = category,
     benchmark = label,
     vegan_ms = round(t_v, 3),
     veganrs_ms = round(t_r, 3),
@@ -80,102 +90,316 @@ make_comm <- function(n_sites, n_species, seed = 101L) {
     nrow = n_sites,
     ncol = n_species
   )
-  # Introducir esparsidad realista (~60% de ceros)
+  # Introduce realistic ecological sparsity (~60% zeros)
   mask <- matrix(stats::runif(n_sites * n_species) < 0.6, nrow = n_sites)
   m[mask] <- 0
+  # Guarantee non-empty rows for dissimilarity and ordination indices
+  empty_rows <- which(rowSums(m) == 0)
+  if (length(empty_rows) > 0L) {
+    for (r in empty_rows) {
+      m[r, sample.int(n_species, 1L)] <- 2L
+    }
+  }
   rownames(m) <- paste0("site_", seq_len(n_sites))
   colnames(m) <- paste0("sp_", seq_len(n_species))
   m
 }
 ```
 
-## 1. Benchmark de `vegdist()` por tamaño de matriz
+## 1. `vegdist()` Scaling Across Matrix Sizes
 
-Evaluamos `bray` en tres escalas crecientes: pequeña (`50×30`), mediana (`200×100`) y grande (`500×150`):
+We evaluate Bray-Curtis dissimilarity across five increasing matrix sizes (`50x30` up to `800x200`):
 
 ```{r bench-sizes}
-m_small <- make_comm(50L, 30L)
-m_med   <- make_comm(200L, 100L)
-m_large <- make_comm(500L, 150L)
+size_specs <- list(
+  list(n = 50L,  p = 30L,  reps = 20L),
+  list(n = 150L, p = 75L,  reps = 12L),
+  list(n = 300L, p = 120L, reps = 8L),
+  list(n = 500L, p = 150L, reps = 5L),
+  list(n = 800L, p = 200L, reps = 3L)
+)
 
-res_sizes <- do.call(rbind, list(
-  measure_pair(
-    vegan::vegdist(m_small, method = "bray"),
-    veganrs::vrs_dist(m_small, method = "bray"),
-    label = "bray 50x30",
-    reps = 20L
-  ),
-  measure_pair(
-    vegan::vegdist(m_med, method = "bray"),
-    veganrs::vrs_dist(m_med, method = "bray"),
-    label = "bray 200x100",
-    reps = 10L
-  ),
-  measure_pair(
-    vegan::vegdist(m_large, method = "bray"),
-    veganrs::vrs_dist(m_large, method = "bray"),
-    label = "bray 500x150",
-    reps = 5L
+res_sizes <- do.call(rbind, lapply(size_specs, function(s) {
+  mat <- make_comm(s$n, s$p)
+  out <- measure_pair(
+    vegan::vegdist(mat, method = "bray"),
+    veganrs::vrs_dist(mat, method = "bray"),
+    label = paste0("bray ", s$n, "x", s$p),
+    category = "vegdist size",
+    reps = s$reps
   )
-))
+  out$n_sites <- s$n
+  out$n_pairs <- s$n * (s$n - 1L) / 2
+  out
+}))
 
-res_sizes
+res_sizes[, c("benchmark", "n_pairs", "vegan_ms", "veganrs_ms", "speedup_x", "exact_match")]
 ```
 
-## 2. Benchmark de `vegdist()` por índice de disimilitud (`250×120`)
+## 2. `vegdist()` Across Dissimilarity Indices (`250x120`)
+
+We compare 12 widely used ecological dissimilarity indices implemented in `src/rust/src/vegdist.rs`:
 
 ```{r bench-methods}
 m_idx <- make_comm(250L, 120L)
-methods <- c("bray", "jaccard", "euclidean", "hellinger", "canberra", "gower")
+methods <- c(
+  "bray", "jaccard", "euclidean", "manhattan",
+  "hellinger", "canberra", "gower", "kulczynski",
+  "horn", "morisita", "raup", "binomial"
+)
 
 res_methods <- do.call(rbind, lapply(methods, function(mtd) {
   measure_pair(
-    vegan::vegdist(m_idx, method = mtd),
-    veganrs::vrs_dist(m_idx, method = mtd),
+    suppressWarnings(vegan::vegdist(m_idx, method = mtd)),
+    suppressWarnings(veganrs::vrs_dist(m_idx, method = mtd)),
     label = paste0("250x120 ", mtd),
+    category = "vegdist index",
     reps = 8L
   )
 }))
 
-res_methods
+res_methods[, c("benchmark", "vegan_ms", "veganrs_ms", "speedup_x", "exact_match")]
 ```
 
-## 3. Benchmark de `stepacross()` (caminos más cortos / Dijkstra)
+## 3. Graph Traversal: `stepacross()` and `spantree()`
 
-```{r bench-stepacross}
-m_sa <- make_comm(120L, 60L)
-d_sa <- veganrs::vrs_dist(m_sa, method = "bray")
+These routines are backed by `src/rust/src/stepacross.rs` (Dijkstra shortest paths, extended dissimilarities, and Prim's minimum spanning tree):
 
-res_sa <- measure_pair(
-  suppressWarnings(vegan::stepacross(d_sa, path = "shortest", toolong = 0.85, trace = FALSE)),
-  suppressWarnings(veganrs::stepacross(d_sa, path = "shortest", toolong = 0.85, trace = FALSE)),
-  label = "stepacross shortest 120",
-  reps = 5L
+```{r bench-graphs}
+m_gr <- make_comm(120L, 60L)
+d_gr <- veganrs::vrs_dist(m_gr, method = "bray")
+
+res_graphs <- do.call(rbind, list(
+  measure_pair(
+    suppressWarnings(vegan::stepacross(d_gr, path = "shortest", toolong = 0.85, trace = FALSE)),
+    suppressWarnings(veganrs::vrs_stepacross(d_gr, path = "shortest", toolong = 0.85, trace = FALSE)),
+    label = "stepacross shortest (120)",
+    category = "graph",
+    reps = 5L
+  ),
+  measure_pair(
+    suppressWarnings(vegan::stepacross(d_gr, path = "extended", toolong = 0.85, trace = FALSE)),
+    suppressWarnings(veganrs::vrs_stepacross(d_gr, path = "extended", toolong = 0.85, trace = FALSE)),
+    label = "stepacross extended (120)",
+    category = "graph",
+    reps = 5L
+  ),
+  measure_pair(
+    vegan::spantree(d_gr),
+    veganrs::vrs_spantree(d_gr),
+    label = "spantree Prim (120)",
+    category = "graph",
+    reps = 10L,
+    extract = function(x) as.numeric(x$dist)
+  )
+))
+
+res_graphs[, c("benchmark", "vegan_ms", "veganrs_ms", "speedup_x", "exact_match")]
+```
+
+## 4. Diversity & Rarefaction (`rarefy()` and `diversity()`)
+
+`rarefy()` exercises the hypergeometric kernel ported to `src/rust/src/nestedness.rs`:
+
+```{r bench-diversity}
+m_div <- make_comm(200L, 100L, seed = 202L)
+min_n <- max(2L, min(rowSums(m_div)))
+
+res_div <- do.call(rbind, list(
+  measure_pair(
+    suppressWarnings(vegan::rarefy(m_div, sample = min_n)),
+    suppressWarnings(veganrs::vrs_rarefy(m_div, sample = min_n)),
+    label = "rarefy (200x100)",
+    category = "diversity",
+    reps = 10L
+  ),
+  measure_pair(
+    vegan::diversity(m_div, index = "shannon"),
+    veganrs::vrs_diversity(m_div, index = "shannon"),
+    label = "diversity shannon (200x100)",
+    category = "diversity",
+    reps = 15L,
+    extract = function(x) if (is.data.frame(x)) as.numeric(x$value) else as.numeric(x)
+  )
+))
+
+res_div[, c("benchmark", "vegan_ms", "veganrs_ms", "speedup_x", "exact_match")]
+```
+
+## 5. Constrained Ordination & Permutation Tests (`get_f.rs`)
+
+Permutation ANOVA (`anova.cca()`) and PERMANOVA (`adonis2()`) rely on the Rust linear algebra and permutation kernel in `src/rust/src/get_f.rs`:
+
+```{r bench-perm}
+m_ord <- make_comm(100L, 60L, seed = 303L)
+env_ord <- data.frame(
+  x1 = stats::rnorm(100L),
+  x2 = stats::rnorm(100L),
+  grp = factor(rep(LETTERS[1:4], each = 25L))
 )
+rda_v <- vegan::rda(m_ord ~ x1 + x2 + grp, data = env_ord)
+rda_r <- veganrs::vrs_rda(m_ord ~ x1 + x2 + grp, data = env_ord)
 
-res_sa
+res_perm <- do.call(rbind, list(
+  measure_pair(
+    vegan::rda(m_ord ~ x1 + x2 + grp, data = env_ord),
+    veganrs::vrs_rda(m_ord ~ x1 + x2 + grp, data = env_ord),
+    label = "rda (100x60)",
+    category = "ordination & perm",
+    reps = 5L,
+    extract = function(x) as.numeric(x$CCA$eig)
+  ),
+  measure_pair(
+    { set.seed(42); vegan::anova.cca(rda_v, permutations = 199L) },
+    { set.seed(42); stats::anova(rda_r, permutations = 199L) },
+    label = "anova.cca (199 perms)",
+    category = "ordination & perm",
+    reps = 5L,
+    extract = function(x) as.numeric(x$F[1L]),
+    tol = 1e-8
+  ),
+  measure_pair(
+    { set.seed(42); vegan::adonis2(m_ord ~ x1 + grp, data = env_ord, permutations = 199L) },
+    { set.seed(42); veganrs::vrs_adonis2(m_ord ~ x1 + grp, data = env_ord, permutations = 199L) },
+    label = "adonis2 (199 perms)",
+    category = "ordination & perm",
+    reps = 3L,
+    extract = function(x) as.numeric(x$F[1L]),
+    tol = 1e-8
+  )
+))
+
+res_perm[, c("benchmark", "vegan_ms", "veganrs_ms", "speedup_x", "exact_match")]
 ```
 
-## 4. Visualización de resultados (opcional)
+## 6. Unconstrained Ordination (`decorana.rs` & `monomds.rs`)
 
-```{r plot, eval = has_both && requireNamespace("ggplot2", quietly = TRUE)}
+Both `decorana()` (formerly Fortran `decorana.f`) and `monoMDS()` (formerly Fortran `monoMDS.f`) run directly in Rust:
+
+```{r bench-ord}
+m_dca <- make_comm(80L, 40L, seed = 404L)
+d_mds <- veganrs::vrs_dist(m_dca, method = "bray")
+set.seed(7)
+init_pts <- matrix(stats::rnorm(nrow(m_dca) * 2L), ncol = 2L)
+
+res_ord <- do.call(rbind, list(
+  measure_pair(
+    vegan::decorana(m_dca),
+    veganrs::vrs_decorana(m_dca),
+    label = "decorana (80x40)",
+    category = "unconstrained ord",
+    reps = 5L,
+    extract = function(x) as.numeric(x$evals),
+    tol = 1e-6
+  ),
+  measure_pair(
+    vegan::monoMDS(d_mds, y = init_pts, k = 2L, trace = 0L),
+    veganrs::vrs_monoMDS(d_mds, y = init_pts, k = 2L, trace = 0L),
+    label = "monoMDS (80 sites)",
+    category = "unconstrained ord",
+    reps = 5L,
+    extract = function(x) as.numeric(x$stress),
+    tol = 1e-5
+  )
+))
+
+res_ord[, c("benchmark", "vegan_ms", "veganrs_ms", "speedup_x", "exact_match")]
+```
+
+## 7. Visualization of Results
+
+```{r plot-methods, fig.width = 7, fig.height = 5, out.width = "100%", eval = has_both && requireNamespace("ggplot2", quietly = TRUE)}
 library(ggplot2)
 
 res_methods |>
-  ggplot(aes(x = reorder(benchmark, speedup_x), y = speedup_x)) +
-  geom_col() +
-  geom_hline(yintercept = 1, linetype = "dashed") +
+  ggplot(aes(x = stats::reorder(benchmark, speedup_x), y = speedup_x, fill = speedup_x >= 1)) +
+  geom_col(show.legend = FALSE) +
+  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey30") +
+  geom_text(
+    aes(label = sprintf("%.2fx", speedup_x)),
+    hjust = -0.15,
+    size = 3.2
+  ) +
+  scale_fill_manual(values = c("TRUE" = "#2C6E49", "FALSE" = "#B7410E")) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +
   coord_flip() +
-  theme_minimal() +
+  theme_minimal(base_size = 11) +
+  theme(
+    plot.title.position = "plot",
+    plot.margin = margin(10, 18, 10, 10)
+  ) +
   labs(
-    title = "Aceleración de veganrs (Rust) vs vegan clásico (C)",
-    subtitle = "Valores > 1x indican mayor velocidad en veganrs",
+    title = "veganrs (Rust) Speedup vs Classic vegan (C) by Index",
+    subtitle = "250 x 120 sparse community matrix | Values > 1x indicate faster execution in veganrs",
     x = NULL,
     y = "Speedup (median vegan / median veganrs)"
   )
 ```
 
-## Notas metodológicas
+```{r plot-sizes, fig.width = 7, fig.height = 4.2, out.width = "100%", eval = has_both && requireNamespace("ggplot2", quietly = TRUE)}
+size_long <- data.frame(
+  n_sites = rep(res_sizes$n_sites, 2L),
+  backend = rep(c("vegan (C)", "veganrs (Rust)"), each = nrow(res_sizes)),
+  median_ms = c(res_sizes$vegan_ms, res_sizes$veganrs_ms)
+)
 
-- Los resultados exactos dependen de la CPU, el nivel de optimización del compilador C (`gcc`/`clang`) usado al instalar `vegan` y el perfil de compilación de Rust (`opt-level = 3`, `lto = "thin"`).
-- En la Fase 1, `vegdist`, `goffactor`/`wcentre`, `pnpoly`, `data2hill` y `stepacross`/`stepabyss`/`dykstrapath`/`primtree` ya se ejecutan en Rust. En la Fase 2 se portarán `getF.c` y `nestedness.c` (y se evaluará paralelización opcional con `rayon` para matrices muy grandes).
+size_long |>
+  ggplot(aes(x = n_sites, y = median_ms, colour = backend)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2.5) +
+  scale_colour_manual(values = c("vegan (C)" = "#B7410E", "veganrs (Rust)" = "#2C6E49")) +
+  theme_minimal(base_size = 11) +
+  theme(
+    plot.title.position = "plot",
+    legend.position = "top",
+    plot.margin = margin(10, 18, 10, 10)
+  ) +
+  labs(
+    title = "Bray-Curtis Runtime Scaling with Matrix Size",
+    subtitle = "Median elapsed time across increasing site counts",
+    x = "Number of sites (rows)",
+    y = "Median runtime (ms)",
+    colour = "Backend"
+  )
+```
+
+```{r plot-overview, fig.width = 7, fig.height = 5.2, out.width = "100%", eval = has_both && requireNamespace("ggplot2", quietly = TRUE)}
+all_kernels <- do.call(rbind, list(
+  res_sizes[res_sizes$n_sites %in% c(150L, 500L), c("category", "benchmark", "vegan_ms", "veganrs_ms", "speedup_x", "exact_match")],
+  res_graphs,
+  res_div,
+  res_perm,
+  res_ord
+))
+
+all_kernels |>
+  ggplot(aes(x = stats::reorder(benchmark, speedup_x), y = speedup_x, fill = category)) +
+  geom_col() +
+  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey30") +
+  geom_text(
+    aes(label = sprintf("%.2fx", speedup_x)),
+    hjust = -0.15,
+    size = 3.1
+  ) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +
+  coord_flip() +
+  theme_minimal(base_size = 11) +
+  theme(
+    plot.title.position = "plot",
+    legend.position = "bottom",
+    plot.margin = margin(10, 18, 10, 10)
+  ) +
+  labs(
+    title = "Overview: veganrs (Rust) Speedup Across Kernel Families",
+    subtitle = "Values > 1x indicate faster execution in veganrs",
+    x = NULL,
+    y = "Speedup (median vegan / median veganrs)",
+    fill = "Kernel family"
+  )
+```
+
+## Methodological Notes
+
+- Exact timings depend on CPU architecture, the C/Fortran compiler optimization level used when installing `vegan` (`gcc`/`clang`), and the Rust release profile (`opt-level = 3`, `lto = "thin"`).
+- All core numerical kernels in `veganrs` are now implemented in Rust with zero external crate dependencies: `vegdist`, `goffactor`/`wcentre`, `pnpoly`, `data2hill`, `stepacross`/`stepabyss`/`dykstrapath`/`primtree`, `getF`, `nestedness`, `decorana`, and `monoMDS`.
+- Future performance work may evaluate optional multi-threading (e.g. `rayon`) for very large dissimilarity and permutation matrices.

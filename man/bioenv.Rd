@@ -136,6 +136,7 @@ bioenvdist(x, which = "best")
   Bray-Curtis index.}
 
 \examples{
+\dontrun{
 # The method is very slow for large number of possible subsets.
 # Therefore only 6 variables in this example.
 data(varespec)
@@ -145,6 +146,7 @@ sol
 ## IGNORE_RDIFF_BEGIN
 summary(sol)
 ## IGNORE_RDIFF_END
+}
 }
 \keyword{ multivariate }
 

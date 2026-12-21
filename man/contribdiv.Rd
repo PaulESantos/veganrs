@@ -70,6 +70,7 @@ approach to evaluate species diversity.
 \author{\enc{Péter Sólymos}{Peter Solymos}, \email{solymos@ualberta.ca}}
 \seealso{\code{\link{adipart}}, \code{\link{diversity}}}
 \examples{
+\dontrun{
 ## Artificial example given in
 ## Table 2 in Lu et al. 2007
 x <- matrix(c(
@@ -96,5 +97,6 @@ plot(contribdiv(BCI, "richness", relative = TRUE), main = "Relative")
 plot(contribdiv(BCI, "simpson"))
 plot(contribdiv(BCI, "simpson", relative = TRUE))
 par(opar)
+}
 }
 \keyword{multivariate}

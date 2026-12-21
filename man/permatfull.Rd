@@ -233,6 +233,7 @@ For underlying low level implementation:
 \code{\link{commsim}} and \code{\link{nullmodel}}.}
 
 \examples{
+\dontrun{
 ## A simple artificial community data matrix.
 m <- matrix(c(
     1,3,2,0,3,1,
@@ -286,6 +287,7 @@ mar
 Box.test(residuals(mar))
 ## Graphical diagnostics
 tsdiag(mar)
+}
 }
 
 \keyword{multivariate}

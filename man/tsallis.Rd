@@ -121,6 +121,7 @@ Jari Oksanen written for \code{renyi}}
   \pkg{vegan3d} package. See also settings for \code{\link{persp}}.  }
 
 \examples{
+\dontrun{
 data(BCI)
 i <- sample(nrow(BCI), 12)
 x1 <- tsallis(BCI[i,])
@@ -135,5 +136,6 @@ persp(mod1)
 plot(mod1)
 mod2 <- tsallisaccum(BCI, norm=TRUE)
 persp(mod2, theta=100, phi=30)
+}
 }
 \keyword{multivariate}

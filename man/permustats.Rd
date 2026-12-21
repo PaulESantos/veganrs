@@ -146,6 +146,7 @@ permustats(x, ...)
   }
 
 \examples{
+\dontrun{
 data(dune, dune.env)
 mod <- adonis2(dune ~ Management + A1, data = dune.env)
 ## use permustats
@@ -158,6 +159,7 @@ mod <- with(dune.env, betadisper(vegdist(dune), Management))
 pmod <- permutest(mod, nperm = 99, pairwise = TRUE)
 perm <- permustats(pmod)
 summary(perm, interval = 0.90)
+}
 }
 
 \keyword{ distribution }

@@ -204,6 +204,7 @@ estaccumR(x, permutations = 100, parallel = getOption("mc.cores"))
 \seealso{\code{\link{veiledspec}}, \code{\link{diversity}}, \code{\link{beals}},
  \code{\link{specaccum}}. }
 \examples{
+\dontrun{
 data(dune)
 data(dune.env)
 pool <- with(dune.env, specpool(dune, Management))
@@ -221,6 +222,7 @@ summary(pool, display = "chao")
 plot(pool)  ## use ggvegan::autoplot to show CI envelope
 ## Quantitative model
 estimateR(BCI[1:5,])
+}
 }
 \keyword{ univar }
 

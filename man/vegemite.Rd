@@ -198,6 +198,7 @@ coverscale(x, scale=c("Braun.Blanquet", "Domin", "Hult", "Hill", "fix","log"),
 
 }
 \examples{
+\dontrun{
 data(varespec)
 ## Print only more common species
 freq <- apply(varespec > 0, 2, sum)
@@ -231,6 +232,7 @@ tabasco(dune, plotree, sp.ind = taxontree, Colv = FALSE)
 ## comparing rare and common species, but Raup-Crick makes sense
 sptree <- hclust(vegdist(t(dune), "raup"), "average")
 tabasco(dune, plotree, sptree)
+}
 }
 \keyword{print}
 \keyword{manip}

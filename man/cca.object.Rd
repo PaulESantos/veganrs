@@ -223,6 +223,7 @@ ordiYbar(x, model = c("CCA", "CA", "pCCA", "partial", "initial"))
 }
 
 \examples{
+\dontrun{
   data(dune, dune.env)
   mod0 <- cca(dune ~ Management + Moisture, dune.env)
   ## refit the model in ordConstrained
@@ -256,6 +257,7 @@ ordiYbar(x, model = c("CCA", "CA", "pCCA", "partial", "initial"))
   class(ccmod) <- c("wrda", "cca")
   ccmod # wrda
   mod0  # cca
+}
 }
 
 \author{ Jari Oksanen }

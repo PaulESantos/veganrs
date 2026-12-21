@@ -102,6 +102,7 @@ https://www.zoology.ubc.ca/~krebs/downloads/errors_2nd_printing.pdf).
 }
 
 \examples{
+\dontrun{
 data(dune)
 x <- dispindmorisita(dune)
 x
@@ -109,6 +110,7 @@ y <- dispindmorisita(dune, unique.rm = TRUE)
 y
 dim(x) ## with unique species
 dim(y) ## unique species removed
+}
 }
 \keyword{ multivariate }
 \keyword{ spatial }

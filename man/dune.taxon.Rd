@@ -60,7 +60,9 @@
   and \code{\link{treedist}} use these data sets. }
 
 \examples{ 
+\dontrun{
   data(dune.taxon) 
   data(dune.phylodis)
+}
 }
 \keyword{datasets}

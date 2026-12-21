@@ -31,9 +31,9 @@ data(BCI)
 data(dune)
 data(dune.env)
 
-H <- diversity(BCI)
-simp <- diversity(BCI, "simpson")
-inv <- diversity(BCI, "invsimpson")
+H <- vrs_diversity(BCI)$value
+simp <- vrs_diversity(BCI, "simpson")$value
+inv <- vrs_diversity(BCI, "invsimpson")$value
 
 dune |>
   vrs_diversity(index = "shannon") |>
@@ -43,14 +43,14 @@ dune |>
 ## 2. Species Richness and Rarefaction
 
 ```{r rarefaction}
-S <- specnumber(BCI)
+S <- vrs_specnumber(BCI)$richness
 raremax <- min(rowSums(BCI))
-Srare <- rarefy(BCI, raremax)
+Srare <- vrs_rarefy(BCI, raremax)
 head(data.frame(richness = S, rarefied = Srare))
 
 # Random rarefaction (Rust backend: rs_do_rrarefy)
 set.seed(42)
-rr <- rrarefy(BCI[1:5, ], sample = raremax)
+rr <- vrs_rrarefy(BCI[1:5, ], sample = raremax)
 rowSums(rr)
 ```
 
@@ -66,7 +66,7 @@ dune |>
 
 ```{r renyi}
 k <- sample(nrow(BCI), 6)
-R <- renyi(BCI[k, ])
+R <- vrs_renyi(BCI[k, ])
 plot(R)
 ```
 
@@ -79,16 +79,16 @@ Using the Rust-accelerated `vegdist()` / `vrs_dist()` backend and
 d_bray <- dune |>
   vrs_dist(method = "bray")
 
-bd <- betadisper(d_bray, dune.env$Management)
+bd <- vrs_betadisper(d_bray, dune.env$Management)
 anova(bd)
 ```
 
 ## 5. Species Accumulation and Pool Estimators
 
 ```{r specaccum}
-sac <- specaccum(BCI, method = "random", permutations = 50)
+sac <- vrs_specaccum(BCI, method = "random", permutations = 50)
 plot(sac, ci.type = "poly", lwd = 2, ci.lty = 0, ci.col = "lightblue")
 
-sp <- specpool(dune, dune.env$Management)
+sp <- vrs_specpool(dune, dune.env$Management)
 tibble::as_tibble(sp, rownames = "pool")
 ```

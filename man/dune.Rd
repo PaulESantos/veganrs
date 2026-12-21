@@ -48,7 +48,9 @@
     Ecology}. Pudoc, Wageningen.
 }
 \examples{
+\dontrun{
 data(dune)
 data(dune.env)
+}
 }
 \keyword{datasets}

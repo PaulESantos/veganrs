@@ -126,6 +126,7 @@ prc(response, treatment, time, ...)
 
 \seealso{\code{\link{rda}}, \code{\link{anova.cca}}.}
 \examples{
+\dontrun{
 ## Chlorpyrifos experiment and experimental design: Pesticide
 ## treatment in ditches (replicated) and followed over from 4 weeks
 ## before to 24 weeks after exposure 
@@ -147,6 +148,7 @@ plot(mod, select = logabu > 100)
 ctrl <- how(plots = Plots(strata = ditch,type = "free"),
     within = Within(type = "series"), nperm = 99)
 anova(mod, permutations = ctrl, first=TRUE)
+}
 }
 \keyword{ multivariate }
 

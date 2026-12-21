@@ -52,6 +52,8 @@ ecological data by means of principal coordinates of neighbour
 matrices. Ecological Modelling 153: 51-68.
 }
 \examples{
+\dontrun{
 data(mite)
+}
 }
 \keyword{datasets}

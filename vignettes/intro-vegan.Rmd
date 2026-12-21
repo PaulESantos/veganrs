@@ -38,7 +38,7 @@ scores added via weighted averaging:
 
 ```{r nmds}
 set.seed(42)
-ord_nmds <- metaMDS(dune, k = 2, trace = 0)
+ord_nmds <- vrs_metaMDS(dune, k = 2, trace = 0)
 ord_nmds
 glance(ord_nmds)
 plot(ord_nmds, type = "t")
@@ -47,10 +47,10 @@ plot(ord_nmds, type = "t")
 ### Correspondence Analysis (CA) and Detrended CA (DCA)
 
 ```{r ca-dca}
-ord_ca <- cca(dune)
+ord_ca <- vrs_cca(dune)
 vrs_eigenvals(ord_ca) |> head(6)
 
-ord_dca <- decorana(dune)
+ord_dca <- vrs_decorana(dune)
 glance(ord_dca)
 ```
 
@@ -61,7 +61,7 @@ assesses significance by permutation:
 
 ```{r envfit}
 set.seed(42)
-ef <- envfit(ord_nmds ~ A1 + Moisture + Management, data = dune.env, permutations = 199)
+ef <- vrs_envfit(ord_nmds ~ A1 + Moisture + Management, data = dune.env, permutations = 199)
 tidy(ef)
 plot(ord_nmds, display = "sites")
 plot(ef, p.max = 0.05)
@@ -72,18 +72,18 @@ plot(ef, p.max = 0.05)
 ### Redundancy Analysis (RDA) and Canonical Correspondence Analysis (CCA)
 
 ```{r rda-cca}
-ord_rda <- rda(dune ~ A1 + Moisture + Management, data = dune.env)
+ord_rda <- vrs_rda(dune ~ A1 + Moisture + Management, data = dune.env)
 glance(ord_rda)
 vrs_eigenvals(ord_rda) |> head(6)
 
-ord_cca <- cca(dune ~ A1 + Moisture + Management, data = dune.env)
+ord_cca <- vrs_cca(dune ~ A1 + Moisture + Management, data = dune.env)
 glance(ord_cca)
 ```
 
 ### Distance-based RDA (`capscale` / `dbrda`)
 
 ```{r dbrda}
-ord_dbrda <- capscale(dune ~ A1 + Moisture + Management,
+ord_dbrda <- vrs_capscale(dune ~ A1 + Moisture + Management,
                       data = dune.env, distance = "bray")
 glance(ord_dbrda)
 ```

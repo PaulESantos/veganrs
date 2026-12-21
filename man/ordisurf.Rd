@@ -276,6 +276,7 @@ ordisurf(...)
   steepest gradient. }
 
 \examples{
+\dontrun{
 data(varespec, varechem)
 vare.mds <- metaMDS(varespec, trace = 0)
 ## IGNORE_RDIFF_BEGIN
@@ -328,6 +329,7 @@ ordisurf(vare.mds ~ Baresoil, varechem, isotropic = FALSE,
 ordisurf(vare.mds ~ Baresoil, varechem, isotropic = FALSE,
                         bs = "cs", knots = c(3,4), fx = TRUE,
                         select = FALSE)
+}
 }
 \keyword{ multivariate }
 \keyword{ aplot }

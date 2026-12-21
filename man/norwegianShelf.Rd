@@ -35,7 +35,9 @@ data("norwegianShelf")
   Zealand Journal of Statistics} 59, 57--79.
 }
 \examples{
+\dontrun{
 data("norwegianShelf")
 str(norwegianShelf, max.level = 1)
+}
 }
 \keyword{datasets}

@@ -41,7 +41,7 @@ test_that("vrs_scores and vrs_eigenvals return tidy tibbles", {
 
 test_that("tidy, glance, and augment S3 methods work on core objects", {
   data(dune, dune.env)
-  mod_rda <- rda(dune ~ Management + Moisture, data = dune.env)
+  mod_rda <- vrs_rda(dune ~ Management + Moisture, data = dune.env)
 
   gl_rda <- glance(mod_rda)
   expect_s3_class(gl_rda, "tbl_df")
@@ -58,23 +58,23 @@ test_that("tidy, glance, and augment S3 methods work on core objects", {
   expect_error(augment(mod_rda, data = dune.env[1:5, ]), "same number of rows")
 
   set.seed(42)
-  ef <- envfit(mod_rda ~ A1 + Management, data = dune.env, permutations = 49)
+  ef <- vrs_envfit(mod_rda ~ A1 + Management, data = dune.env, permutations = 49)
   td_ef <- tidy(ef)
   expect_s3_class(td_ef, "tbl_df")
   expect_named(td_ef, c("term", "type", "r2", "p.value"))
 
   d <- vrs_dist(dune, method = "bray")
   set.seed(42)
-  an <- anosim(d, dune.env$Management, permutations = 49)
+  an <- vrs_anosim(d, dune.env$Management, permutations = 49)
   expect_s3_class(tidy(an), "tbl_df")
   expect_s3_class(glance(an), "tbl_df")
 
   set.seed(42)
-  mn <- mantel(d, dist(dune.env$A1), permutations = 49)
+  mn <- vrs_mantel(d, dist(dune.env$A1), permutations = 49)
   expect_s3_class(tidy(mn), "tbl_df")
   expect_s3_class(glance(mn), "tbl_df")
 
-  dca <- decorana(dune)
+  dca <- vrs_decorana(dune)
   expect_s3_class(glance(dca), "tbl_df")
   expect_s3_class(tidy(dca, display = "sites", choices = 1:2), "tbl_df")
 })

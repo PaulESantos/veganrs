@@ -105,6 +105,7 @@ assemblage analyses. \emph{Marine Ecology Progress Series}, 320,
 
 
 \examples{
+\dontrun{
 data(mite, mite.env)
 ## dispweight and its summary
 mite.dw <- with(mite.env, dispweight(mite, Shrub, nsimul = 99))
@@ -114,6 +115,7 @@ summary(mite.dw)
 ## generalized dispersion weighting
 mite.dw <- gdispweight(mite ~ Shrub + WatrCont, data = mite.env)
 rda(mite.dw ~ Shrub + WatrCont, data = mite.env)
+}
 }
 
 

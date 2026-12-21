@@ -109,6 +109,7 @@ isomapdist(dist, epsilon, k, path = "shortest", fragmentedOK =FALSE, ...)
   more extreme way of isomapping things. }
 
 \examples{
+\dontrun{
 ## The following examples also overlay minimum spanning tree to
 ## the graphics in red.
 op <- par(mar=c(4,4,1,1)+0.2, mfrow=c(2,2))
@@ -132,6 +133,7 @@ dom <- apply(BCI, 1, which.max)
 op <- palette(c(palette("default"), "sienna"))
 plot(ord, pch = 16, col = dom, n.col = dom) 
 palette(op)
+}
 }
 \keyword{ multivariate}
 

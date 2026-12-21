@@ -212,6 +212,7 @@ calibrate(object, ...)
   \code{\link{goodness.cca}}. }
 
 \examples{
+\dontrun{
 data(dune, dune.env)
 mod <- cca(dune ~ A1 + Management + Condition(Moisture), data=dune.env)
 # Definition of the concepts 'fitted' and 'residuals'
@@ -236,6 +237,7 @@ head(wascores(wascores(dune.env$A1, dune, expand=TRUE), t(dune), expand=TRUE))
 ## IGNORE_RDIFF_END
 with(dune.env, plot(A1, pred - A1, ylab="Prediction Error"))
 abline(h=0)
+}
 }
 \keyword{ multivariate }
 

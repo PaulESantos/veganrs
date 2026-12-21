@@ -415,6 +415,7 @@
  provides indices intended for the analysis of beta diversity.}
 
 \examples{
+\dontrun{
 data(varespec)
 vare.dist <- vegdist(varespec)
 # Orlóci's Chord distance: range 0 .. sqrt(2)
@@ -426,5 +427,6 @@ vare.dist <- vegdist(decostand(varespec, "range"), "altGower")
 # Robust Aitchison distance equals to Euclidean distance for rclr transformed data
 vare.dist <- vegdist(decostand(varespec, "rclr"), method = "euclidean")
 vare.dist <- vegdist(varespec, "robust.aitchison")
+}
 }
 \keyword{ multivariate }

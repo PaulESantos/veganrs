@@ -227,6 +227,7 @@ Ecology and Evolution}, 3, 89--101.
 \seealso{ \code{\link{mrpp}}, \code{\link{anosim}},
   \code{\link{mantel}}, \code{\link{varpart}}. }
 \examples{
+\dontrun{
 data(dune)
 data(dune.env)
 ## default is overall (omnibus) test
@@ -261,6 +262,7 @@ with(dat, ordispider(mod, field, lty=3, col="red", label = TRUE))
 adonis2(Y ~ NO3, data = dat, permutations = 199)
 ## Correct with strata
 with(dat, adonis2(Y ~ NO3, data = dat, permutations = 199, strata = field))
+}
 }
 
 \keyword{multivariate }

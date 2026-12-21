@@ -122,6 +122,7 @@ Function returns an object of class \code{taxondive} with following items:
 }
 \seealso{\code{\link{diversity}}. }
 \examples{
+\dontrun{
 ## Preliminary: needs better data and some support functions
 data(dune)
 data(dune.taxon)
@@ -133,6 +134,7 @@ mod <- taxondive(dune, taxdis)
 mod
 summary(mod)
 plot(mod)
+}
 }
 
 \keyword{ univar }

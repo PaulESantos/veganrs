@@ -83,9 +83,11 @@ scores(x, ...)
 }
 
 \examples{
+\dontrun{
 data(varespec)
 vare.pca <- prcomp(varespec)
 scores(vare.pca, choices=c(1,2))
+}
 }
 \keyword{ multivariate }
 

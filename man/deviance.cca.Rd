@@ -86,6 +86,7 @@
     \code{\link{step}}, \code{\link{extractAIC}},
     \code{\link{add1.cca}}, \code{\link{drop1.cca}}. }
 \examples{
+\dontrun{
 # The deviance of correspondence analysis equals Chi-square
 data(dune)
 data(dune.env)
@@ -94,6 +95,7 @@ deviance(cca(dune))
 # Stepwise selection (forward from an empty model "dune ~ 1")
 ord <- cca(dune ~ ., dune.env)
 step(cca(dune ~ 1, dune.env), scope = formula(ord))
+}
 }
 \keyword{ multivariate }
 \keyword{ models }

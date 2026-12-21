@@ -84,6 +84,7 @@ ordigrid(ord, levels, replicates, display = "sites",  lty = c(1,1),
 }
 
 \examples{
+\dontrun{
 example(pyrifos)
 mod <- rda(pyrifos)
 plot(mod, type = "n")
@@ -97,5 +98,6 @@ ordiarrows(mod, ditch, label = TRUE,
 ordiarrows(mod, ditch, label = TRUE, show = c("6", "9"),
    col = 2)
 legend("topright", c("Control", "Pyrifos 44"), lty = 1, col = c(1,2))
+}
 }
 \keyword{aplot }

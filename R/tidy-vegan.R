@@ -177,11 +177,11 @@ vrs_specnumber <- function(.data, ...) {
 #'   numeric column per extracted axis.
 #' @examples
 #' data(dune, dune.env)
-#' mod <- rda(dune ~ Management, data = dune.env)
+#' mod <- vrs_rda(dune ~ Management, data = dune.env)
 #' vrs_scores(mod, display = "sites", choices = 1:2) |> head()
 #' @export
 vrs_scores <- function(x, display = "sites", choices = 1:2, ...) {
-    res <- scores(x, display = display, choices = choices, ...)
+    res <- scores(.vrs_unwrap(x), display = display, choices = choices, ...)
     if (is.list(res) && !is.data.frame(res)) {
         parts <- lapply(names(res), function(nm) {
             tbl <- .matrix_to_tibble(res[[nm]], id_col = "label", prefix = "axis")
@@ -213,11 +213,12 @@ vrs_scores <- function(x, display = "sites", choices = 1:2, ...) {
 #'   \code{proportion}, and \code{cumulative}.
 #' @examples
 #' data(dune, dune.env)
-#' mod <- rda(dune ~ Management, data = dune.env)
+#' mod <- vrs_rda(dune ~ Management, data = dune.env)
 #' vrs_eigenvals(mod)
 #' @export
 vrs_eigenvals <- function(x, ...) {
-    ev <- if (inherits(x, "eigenvals")) x else eigenvals(x, ...)
+    x_raw <- .vrs_unwrap(x)
+    ev <- if (inherits(x_raw, "eigenvals")) x_raw else eigenvals(x_raw, ...)
     vals <- as.numeric(ev)
     nms <- names(ev)
     if (is.null(nms)) {
@@ -234,30 +235,31 @@ vrs_eigenvals <- function(x, ...) {
     )
 }
 
-# ---- generics::tidy() S3 methods ----
+# ---- generics::tidy() S3 methods (registered on vrs_* classes) ----
 
 #' @exportS3Method generics::tidy
-tidy.cca <- function(x, display = "sites", choices = 1:2, ...) {
+tidy.vrs_cca <- function(x, display = "sites", choices = 1:2, ...) {
     vrs_scores(x, display = display, choices = choices, ...)
 }
 
 #' @exportS3Method generics::tidy
-tidy.metaMDS <- function(x, display = "sites", choices = 1:2, ...) {
+tidy.vrs_metaMDS <- function(x, display = "sites", choices = 1:2, ...) {
     vrs_scores(x, display = display, choices = choices, ...)
 }
 
 #' @exportS3Method generics::tidy
-tidy.monoMDS <- function(x, display = "sites", choices = 1:2, ...) {
+tidy.vrs_monoMDS <- function(x, display = "sites", choices = 1:2, ...) {
     vrs_scores(x, display = display, choices = choices, ...)
 }
 
 #' @exportS3Method generics::tidy
-tidy.decorana <- function(x, display = "sites", choices = 1:4, ...) {
+tidy.vrs_decorana <- function(x, display = "sites", choices = 1:4, ...) {
     vrs_scores(x, display = display, choices = choices, ...)
 }
 
 #' @exportS3Method generics::tidy
-tidy.anosim <- function(x, ...) {
+tidy.vrs_anosim <- function(x, ...) {
+    x <- .vrs_unwrap(x)
     tibble::tibble(
         statistic = as.numeric(x$statistic),
         p.value = as.numeric(x$signif),
@@ -267,7 +269,8 @@ tidy.anosim <- function(x, ...) {
 }
 
 #' @exportS3Method generics::tidy
-tidy.mantel <- function(x, ...) {
+tidy.vrs_mantel <- function(x, ...) {
+    x <- .vrs_unwrap(x)
     tibble::tibble(
         statistic = as.numeric(x$statistic),
         p.value = as.numeric(x$signif),
@@ -277,7 +280,8 @@ tidy.mantel <- function(x, ...) {
 }
 
 #' @exportS3Method generics::tidy
-tidy.envfit <- function(x, ...) {
+tidy.vrs_envfit <- function(x, ...) {
+    x <- .vrs_unwrap(x)
     rows <- list()
     if (!is.null(x$vectors) && !is.null(x$vectors$arrows)) {
         vec_tbl <- .matrix_to_tibble(x$vectors$arrows, id_col = "term", prefix = "axis")
@@ -309,30 +313,32 @@ tidy.envfit <- function(x, ...) {
 }
 
 #' @exportS3Method generics::tidy
-tidy.specpool <- function(x, ...) {
-    .matrix_to_tibble(x, id_col = "pool")
+tidy.vrs_specpool <- function(x, ...) {
+    .matrix_to_tibble(.vrs_unwrap(x), id_col = "pool")
 }
 
-# ---- generics::glance() S3 methods ----
+# ---- generics::glance() S3 methods (registered on vrs_* classes) ----
 
 #' @exportS3Method generics::glance
-glance.cca <- function(x, ...) {
-    tot <- x$tot.chi
-    constrained <- if (!is.null(x$CCA)) x$CCA$tot.chi else 0
-    unconstrained <- if (!is.null(x$CA)) x$CA$tot.chi else 0
-    partial <- if (!is.null(x$pCCA)) x$pCCA$tot.chi else 0
+glance.vrs_cca <- function(x, ...) {
+    x_raw <- .vrs_unwrap(x)
+    tot <- x_raw$tot.chi
+    constrained <- if (!is.null(x_raw$CCA)) x_raw$CCA$tot.chi else 0
+    unconstrained <- if (!is.null(x_raw$CA)) x_raw$CA$tot.chi else 0
+    partial <- if (!is.null(x_raw$pCCA)) x_raw$pCCA$tot.chi else 0
     tibble::tibble(
         tot_inertia = as.numeric(tot),
         constrained_inertia = as.numeric(constrained),
         unconstrained_inertia = as.numeric(unconstrained),
         partial_inertia = as.numeric(partial),
         r_squared = if (isTRUE(tot > 0)) as.numeric(constrained / tot) else 0,
-        method = paste(class(x)[1L])
+        method = paste(class(x_raw)[1L])
     )
 }
 
 #' @exportS3Method generics::glance
-glance.metaMDS <- function(x, ...) {
+glance.vrs_metaMDS <- function(x, ...) {
+    x <- .vrs_unwrap(x)
     tibble::tibble(
         stress = as.numeric(x$stress),
         ndim = as.integer(x$ndim),
@@ -343,7 +349,8 @@ glance.metaMDS <- function(x, ...) {
 }
 
 #' @exportS3Method generics::glance
-glance.monoMDS <- function(x, ...) {
+glance.vrs_monoMDS <- function(x, ...) {
+    x <- .vrs_unwrap(x)
     tibble::tibble(
         stress = as.numeric(x$stress),
         ndim = as.integer(x$ndim),
@@ -353,7 +360,8 @@ glance.monoMDS <- function(x, ...) {
 }
 
 #' @exportS3Method generics::glance
-glance.decorana <- function(x, ...) {
+glance.vrs_decorana <- function(x, ...) {
+    x <- .vrs_unwrap(x)
     ev <- as.numeric(x$evals)
     tibble::tibble(
         n_sites = as.integer(nrow(x$rproj)),
@@ -366,21 +374,23 @@ glance.decorana <- function(x, ...) {
 }
 
 #' @exportS3Method generics::glance
-glance.anosim <- function(x, ...) {
-    tidy.anosim(x, ...)
+glance.vrs_anosim <- function(x, ...) {
+    tidy.vrs_anosim(x, ...)
 }
 
 #' @exportS3Method generics::glance
-glance.mantel <- function(x, ...) {
-    tidy.mantel(x, ...)
+glance.vrs_mantel <- function(x, ...) {
+    tidy.vrs_mantel(x, ...)
 }
 
-# ---- generics::augment() S3 methods ----
+# ---- generics::augment() S3 methods (registered on vrs_* classes) ----
 
 #' @exportS3Method generics::augment
-augment.cca <- function(x, data = NULL, display = "sites", choices = 1:2, ...) {
-    sc <- .matrix_to_tibble(scores(x, display = display, choices = choices, ...),
-                            id_col = ".label", prefix = ".axis")
+augment.vrs_cca <- function(x, data = NULL, display = "sites", choices = 1:2, ...) {
+    sc <- .matrix_to_tibble(
+        scores(.vrs_unwrap(x), display = display, choices = choices, ...),
+        id_col = ".label", prefix = ".axis"
+    )
     if (is.null(data)) {
         return(sc)
     }
@@ -393,6 +403,6 @@ augment.cca <- function(x, data = NULL, display = "sites", choices = 1:2, ...) {
 }
 
 #' @exportS3Method generics::augment
-augment.metaMDS <- function(x, data = NULL, display = "sites", choices = 1:2, ...) {
-    augment.cca(x, data = data, display = display, choices = choices, ...)
+augment.vrs_metaMDS <- function(x, data = NULL, display = "sites", choices = 1:2, ...) {
+    augment.vrs_cca(x, data = data, display = display, choices = choices, ...)
 }

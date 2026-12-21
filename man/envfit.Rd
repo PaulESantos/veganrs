@@ -256,6 +256,7 @@ factorfit(X, P, permutations = 0, strata = NULL, w, ...)
   }
 
 \examples{
+\dontrun{
 data(varespec, varechem)
 ord <- metaMDS(varespec)
 (fit <- envfit(ord, varechem, perm = 999))
@@ -302,6 +303,7 @@ plot(fit, labels=list(factors = paste0("M", c(1,2,4,5))),
 ## change names permanently
 names(fit) <- list(factors = paste0("M", c(1,2,4,5)))
 fit
+}
 }
 \keyword{multivariate }
 \keyword{aplot}

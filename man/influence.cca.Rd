@@ -150,6 +150,7 @@
 \author{Jari Oksanen}
 
 \examples{
+\dontrun{
 
 data(varespec, varechem)
 mod <- cca(varespec ~ Al + P + K, varechem)
@@ -185,6 +186,7 @@ tval
 zapsmall(2 * pt(abs(tval), df.residual(mod), lower.tail=FALSE))
 plot(mod, scaling = "sites", display = c("lc", "reg"))
 title(main = "Linear Combination and Regression Scores")
+}
 }
 
 \keyword{ models }

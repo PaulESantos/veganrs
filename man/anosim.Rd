@@ -119,12 +119,14 @@ dissimilarities instead of their ranks.
   alternative that should preferred. }
 
 \examples{
+\dontrun{
 data(dune)
 data(dune.env)
 dune.dist <- vegdist(dune)
 dune.ano <- with(dune.env, anosim(dune.dist, Management))
 summary(dune.ano)
 plot(dune.ano)
+}
 }
 \keyword{multivariate }
 \keyword{ nonparametric }

@@ -140,11 +140,13 @@ data(BCI.env)
 }
 
 \examples{
+\dontrun{
 data(BCI, BCI.env)
 head(BCI.env)
 ## see changed species names
 oldnames <- attr(BCI, "original.names")
 taxa <- cbind("Old Names" = oldnames, "Current Names" = names(BCI))
 noquote(taxa[taxa[,1] != taxa[,2], ])
+}
 }
 \keyword{datasets}

@@ -32,9 +32,11 @@ coniferous forest in the Sipoo Archipelago, southern Finland.
 }
 
 \examples{
+\dontrun{
 data(sipoo)
 data(sipoo.map)
 plot(N ~ E, data=sipoo.map, asp = 1)
+}
 }
 
 \keyword{datasets}

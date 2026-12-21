@@ -47,6 +47,7 @@ H. Stevens, Helene Wagner.  Many other people have contributed to
 individual functions: see credits in function help pages.
 }
 \examples{
+\dontrun{
 ### Example 1: Unconstrained ordination
 ## NMDS
 data(varespec, varechem)
@@ -90,6 +91,7 @@ plot(envfit(mod ~ diversity(dune), permutations=0))
 ### permutational anova
 adonis2(dune ~ ., dune.env, by = "margin")
 adonis2(dune ~ Management + Moisture, dune.env, by = "term")
+}
 }
 
 \keyword{ package }

@@ -26,6 +26,6 @@ Extracts ordination scores via \code{\link{scores}} into a tidy
 }
 \examples{
 data(dune, dune.env)
-mod <- rda(dune ~ Management, data = dune.env)
+mod <- vrs_rda(dune ~ Management, data = dune.env)
 vrs_scores(mod, display = "sites", choices = 1:2) |> head()
 }

@@ -103,6 +103,7 @@ cutreeord(tree, k = NULL, h = NULL)
   alternative implementation.
 }
 \examples{
+\dontrun{
 ## reorder by water content of soil
 data(mite, mite.env)
 hc <- hclust(vegdist(wisconsin(sqrt(mite))))
@@ -120,6 +121,7 @@ ordilabel(scores(ohc), label=round(ohc$value), cex=0.7)
 den <- as.dendrogram(hc)
 den <- with(mite.env, reorder(den, WatrCont, agglo.FUN = mean))
 plot(den)
+}
 }
 
 \keyword{multivariate}

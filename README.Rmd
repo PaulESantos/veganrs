@@ -1,0 +1,138 @@
+---
+output: github_document
+---
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.path = "man/figures/README-",
+  out.width = "100%"
+)
+```
+
+# veganrs: Tidy & Rust-Accelerated Community Ecology
+
+**veganrs** is a Rust-backed implementation of the original
+[**vegan**](https://github.com/vegandevs/vegan) community ecology package. All
+performance-critical C and Fortran numerical kernels from classic `vegan` have
+been reimplemented in a zero-dependency Rust `staticlib` (`src/rust/vegan_rs`)
+exposed through a stable C-ABI. All exported functions and S3 classes use the
+`vrs_` prefix, so **veganrs** can be attached alongside CRAN `vegan` with
+**zero function masking and zero S3 method collisions**.
+
+In addition to the Rust backend, **veganrs** provides a tidyverse-friendly API:
+
+1. **Rust-accelerated native backend**: replaces classic `vegan` C/Fortran
+   routines with a zero-dependency Rust static library (`src/rust/vegan_rs`)
+   linked via C-ABI.
+2. **Tidyverse design principles**: pipe-friendly (`|>`) functions with the
+   `vrs_` prefix returning type-stable `tibble` outputs in `snake_case`, plus
+   `generics::tidy()`, `generics::glance()`, and `generics::augment()` S3
+   methods.
+
+## Native Backend Status
+
+| Kernel | Original Source | Status |
+| :--- | :--- | :--- |
+| Dissimilarity indices (`vegdist`, `minterms`, `chaoterms`) | `src/vegdist.c` | **Rust** (`src/rust/src/vegdist.rs`) |
+| Factor goodness-of-fit & weighted centering | `src/goffactor.c` | **Rust** (`src/rust/src/goffactor.rs`) |
+| Point-in-polygon (`pnpoly`) | `src/pnpoly.c` | **Rust** (`src/rust/src/pnpoly.rs`) |
+| CEP sparse conversion (`data2hill`) | `src/data2hill.c` | **Rust** (`src/rust/src/data2hill.rs`) |
+| Graph traversal (`stepacross`, `stepabyss`, Dijkstra, Prim) | `src/stepacross.c` | **Rust** (`src/rust/src/stepacross.rs`) |
+| Permutation F-statistics, QR, SVD & eigen | `src/getF.c` | **Rust** (`src/rust/src/get_f.rs`) |
+| Null models / nestedness & rarefaction | `src/nestedness.c` | **Rust** (`src/rust/src/nestedness.rs`) |
+| `decorana` & `monoMDS` | `src/decorana.f`, `src/monoMDS.f` | **Rust** (`decorana.rs`, `monomds.rs`) |
+
+## Requirements
+
+- **R** `>= 4.1.0`
+- **Rust toolchain** (`rustc` and `cargo`) for compiling `src/rust`
+- **GNU make** (and Rtools on Windows)
+
+## Installing Rust
+
+Because `veganrs` compiles its native backend from `src/rust`, you need a
+working Rust toolchain (`rustc` and `cargo`) before installing the package:
+
+- **macOS / Linux**:
+
+  ```sh
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+  ```
+
+- **Windows**: download and run `rustup-init.exe` from
+  <https://rustup.rs/>. (Rtools is also required to build R packages from
+  source.)
+
+After installation, restart your terminal (or R session) and verify both tools
+are available on your `PATH`:
+
+```sh
+rustc --version
+cargo --version
+```
+
+## Installation
+
+Install directly from GitHub ([`PaulESantos/veganrs`](https://github.com/PaulESantos/veganrs)):
+
+```{r install, eval = FALSE}
+# Using pak
+pak::pak("PaulESantos/veganrs")
+
+# Or using remotes
+remotes::install_github("PaulESantos/veganrs")
+
+# Or using devtools
+devtools::install_github("PaulESantos/veganrs")
+```
+
+## Quick Start
+
+```{r quick-start}
+library(veganrs)
+
+# Confirm active native backend
+vrs_backend()
+
+data(dune, package = "veganrs")
+data(dune.env, package = "veganrs")
+
+# Pipe-friendly diversity & richness (tibble output)
+dune |>
+  vrs_diversity(index = "shannon")
+
+dune |>
+  vrs_specnumber()
+
+# Rust-accelerated Bray-Curtis dissimilarities as a long tibble
+dune |>
+  vrs_dist(method = "bray", as_tibble = TRUE)
+
+# Constrained ordination with tidy(), glance(), and augment()
+ord <- vrs_rda(dune ~ Management + Moisture, data = dune.env)
+glance(ord)
+vrs_eigenvals(ord)
+augment(ord, data = dune.env, choices = 1:2)
+```
+
+## Articles & Benchmarks
+
+- **Getting Started**: Tidy workflow with `vrs_*` helpers and `generics` methods
+  (`vignettes/veganrs-tidy-workflow.Rmd`)
+- **Advanced Ordination & PERMANOVA**: RDA, CCA, dbRDA, and restricted
+  permutations with `permute::how()` inspired by
+  [`gavinsimpson/esa-advanced-vegan`](https://github.com/gavinsimpson/esa-advanced-vegan)
+  (`vignettes/veganrs-advanced-ordination.Rmd`)
+- **Benchmark**: Expanded reproducible speed and numerical-equivalence suite
+  comparing classic `vegan` (C/Fortran) and `veganrs` (Rust) across `vegdist`,
+  graph traversal, rarefaction/diversity, permutation tests, `decorana`, and
+  `monoMDS` (`vignettes/veganrs-benchmark.Rmd`)
+
+## License & Attribution
+
+Licensed under **GPL-2**. Derived from **vegan** by Jari Oksanen, Gavin L.
+Simpson, and all original `vegan` contributors (see `DESCRIPTION`).

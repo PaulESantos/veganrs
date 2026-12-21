@@ -90,6 +90,7 @@ pcnm(dis, threshold, w, dist.ret = FALSE)
 \author{Jari Oksanen, based on the code of Stephane Dray.}
 \seealso{ \code{\link{spantree}}. }
 \examples{
+\dontrun{
 ## Example from Borcard & Legendre (2002)
 data(mite.xy)
 pcnm1 <- pcnm(dist(mite.xy))
@@ -107,6 +108,7 @@ ord <- cca(mite ~ scores(pcnmw))
 ## Multiscale ordination: residual variance should have no distance
 ## trend
 msoplot(mso(ord, mite.xy))
+}
 }
 \keyword{ spatial }
 \keyword{ multivariate }

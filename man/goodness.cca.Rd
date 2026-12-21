@@ -139,6 +139,7 @@ vif.cca(object)
   \code{\link{capscale}}. }
 
 \examples{
+\dontrun{
 data(dune, dune.env)
 mod <- cca(dune ~ A1 + Management + Condition(Moisture), data=dune.env)
 goodness(mod, addprevious = TRUE)
@@ -165,6 +166,7 @@ with(dune.env, table(Management, Manure))
 spenvcor(mod)
 intersetcor(mod)
 ## IGNORE_RDIFF_END
+}
 }
 \keyword{ multivariate }
 

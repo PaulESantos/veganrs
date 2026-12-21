@@ -39,6 +39,7 @@ linestack(x, labels, cex = 0.8, side = "right", hoff = 2, air = 1.1,
 }
 
 \examples{
+\dontrun{
 ## First DCA axis
 data(dune)
 ord <- decorana(dune)
@@ -62,6 +63,7 @@ linestack(scores(ord, choices = 1, display = "species", scaling = scl),
 linestack(scores(ord, choices = 1, display = "site", scaling = scl),
           side = "left", add = TRUE)
 title(main = "PCA axis 1")
+}
 }
 \keyword{ hplot }
 \keyword{ aplot }

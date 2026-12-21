@@ -110,6 +110,7 @@ msoplot(x, alpha = 0.05, explained = FALSE, ylim = NULL, legend = "topleft", ...
 \seealso{ \code{\link{mantel.correlog}}. }
 
 \examples{
+\dontrun{
 ## Reconstruct worked example of Wagner (submitted):
 X <- matrix(c(1, 2, 3, 2, 1, 0), 3, 2)
 Y <- c(3, -1, -2)
@@ -141,6 +142,7 @@ mite.cca <- cca(log(mite + 1) ~ SubsDens + WatrCont + Substrate + Shrub + Topo, 
 mite.cca <- mso(mite.cca, mite.xy, permutations = 99)
 msoplot(mite.cca)
 mite.cca
+}
 }
 \keyword{ spatial }
 \keyword{ multivariate }

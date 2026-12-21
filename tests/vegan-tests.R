@@ -21,6 +21,21 @@
 
 ###<--- BEGIN TESTS --->
 suppressPackageStartupMessages(require(veganrs))
+attach(asNamespace("veganrs"), name = "veganrs_internal_test", warn.conflicts = FALSE)
+local({
+    ns <- asNamespace("veganrs")
+    s3 <- getNamespaceInfo(ns, "S3methods")
+    for (i in seq_len(nrow(s3))) {
+        gen <- s3[i, 1L]; cls <- s3[i, 2L]
+        if (startsWith(cls, "vrs_") && !(gen %in% c("tidy", "glance", "augment"))) {
+            orig_cls <- substring(cls, 5L)
+            fn_name <- paste0(gen, ".", orig_cls)
+            if (exists(fn_name, envir = ns, inherits = FALSE)) {
+                registerS3method(gen, orig_cls, get(fn_name, envir = ns, inherits = FALSE), envir = ns)
+            }
+        }
+    }
+})
 ###<--- BEGIN anova.cca test --->
 ### anova.cca tests: should work with (1) subset, (2) missing values,
 ### (3) with functions of variables poly(A1,2), (4) variables in data

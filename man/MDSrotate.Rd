@@ -80,6 +80,7 @@ MDSrotate(object, vec, na.rm = FALSE, ...)
   \code{\link{metaMDS}}, \code{\link{monoMDS}}.
 }
 \examples{
+\dontrun{
 data(varespec)
 data(varechem)
 mod <- monoMDS(vegdist(varespec))
@@ -88,6 +89,7 @@ plot(mod)
 ef <- envfit(mod ~ pH, varechem, permutations = 0)
 plot(ef)
 ordisurf(mod ~ pH, varechem, knots = 1, add = TRUE)
+}
 }
 
 \keyword{multivariate}

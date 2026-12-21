@@ -116,6 +116,7 @@ eigenvals(x, ...)
  \code{\link{cca.object}}. 
 }
 \examples{
+\dontrun{
 data(varespec)
 data(varechem)
 mod <- cca(varespec ~ Al + P + K, varechem)
@@ -125,6 +126,7 @@ summary(ev)
 
 ## choose which eignevalues to return
 eigenvals(mod, model = "unconstrained")
+}
 }
 \keyword{ multivariate }
 

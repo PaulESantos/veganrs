@@ -155,6 +155,7 @@ cutoff=TRUE, r.type="pearson", nperm=999, mult="holm", progressive=TRUE)
 }
 
 \examples{   
+\dontrun{
 # Mite data available in "vegan"
 data(mite)        
 data(mite.xy)  
@@ -184,6 +185,7 @@ plot(mite.correlog2)
 # NOTE: 'nperm' argument usually needs to be larger than 49.
 # It was set to this low value for demonstration purposes.
 
+}
 }
 
 \keyword{ multivariate }

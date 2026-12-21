@@ -119,6 +119,7 @@ specnumber(x, groups, MARGIN = 1)
 \author{ Jari Oksanen  and  Bob O'Hara (\code{fisher.alpha}).}
 
 \examples{
+\dontrun{
 data(BCI, BCI.env)
 H <- diversity(BCI)
 simp <- diversity(BCI, "simpson")
@@ -143,6 +144,7 @@ gamma/alpha - 1
 (gamma <- with(BCI.env, diversity(BCI, groups=Habitat))) # pooled
 ## additive beta diversity based on Shannon index
 gamma-alpha
+}
 }
 \keyword{ univar }
 

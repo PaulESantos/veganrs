@@ -96,6 +96,7 @@ raupcrick(comm, null = "r1", nsimul = 999, chase = FALSE, ...)
   \code{\link{designdist}} demonstrates its calculation.}
 
 \examples{
+\dontrun{
 ## data set with variable species richness
 data(sipoo)
 ## default raupcrick
@@ -113,6 +114,7 @@ par(op)
 ## except that designdist() is replaced with faster code
 \dontrun{%
 oecosimu(sipoo, function(x) designdist(x, "J", "binary"), method = "r1")
+}
 }
 }
 

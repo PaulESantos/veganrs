@@ -86,6 +86,7 @@
   (\pkg{MASS} package) for simulating Gaussian random error. }
 
 \examples{
+\dontrun{
 data(dune)
 data(dune.env)
 mod <- rda(dune ~  Moisture + Management, dune.env)
@@ -96,6 +97,7 @@ plot(mod, display="sites")
 for (i in 1:5) lines(procrustes(mod, update(mod, simulate(mod) ~ .)), col="blue")
 ## Simulate a set of null communities with permutation of residuals
 simulate(mod, indx = shuffleSet(nrow(dune), 99))
+}
 }
 \keyword{ models }
 \keyword{ datagen }

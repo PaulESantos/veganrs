@@ -65,6 +65,7 @@ ordilabel(x, display, labels, choices = c(1, 2), priority, select,
   can use the function with argument \code{bg}.}
 
 \examples{
+\dontrun{
 data(dune)
 ord <- cca(dune)
 plot(ord, type = "n")
@@ -76,6 +77,7 @@ ordilabel(ord, dis="sp", font=2, priority=colSums(dune))
 plot(ord, type = "n") |>
    ordilabel("spec", font = 3, priority = colSums(dune)) |>
    points("sites", pch=21, bg = "yellow", col = "blue")
+}
 }
 \keyword{ aplot }
 

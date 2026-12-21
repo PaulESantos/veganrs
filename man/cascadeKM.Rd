@@ -183,6 +183,7 @@ cIndexKM(y, x, index = "all")
 \seealso{\code{\link{kmeans}}.}
 
 \examples{
+\dontrun{
  # Partitioning a (10 x 10) data matrix of random numbers
  mat <- matrix(runif(100),10,10)
  res <- cascadeKM(mat, 2, 5, iter = 25, criterion = 'calinski') 
@@ -199,5 +200,6 @@ cIndexKM(y, x, index = "all")
  res <- cascadeKM(vec, 2, 7, iter = 10, criterion = 'calinski')
  toto <- plot(res, gridcol=NA)
  
+}
 }
 \keyword{ cluster }

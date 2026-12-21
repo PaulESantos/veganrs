@@ -1,8 +1,8 @@
 ---
-title: "Flujo de trabajo Tidy con veganrs"
+title: "Tidy Workflow with veganrs"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Flujo de trabajo Tidy con veganrs}
+  %\VignetteIndexEntry{Tidy Workflow with veganrs}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -11,20 +11,23 @@ vignette: >
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  out.width = "100%",
   eval = requireNamespace("veganrs", quietly = TRUE)
 )
 ```
 
-## Introducción
+## Introduction
 
-**`veganrs`** moderniza el clásico paquete `vegan` con dos pilares:
+**`veganrs`** modernizes the classic `vegan` package around two pillars:
 
-1. **Principios Tidy (`tidyverse`)**: argumentos *data-first* compatibles con el pipe nativo `|>`, salidas consistentes en `tibble` con columnas `snake_case` y métodos S3 estándar de `generics` (`tidy()`, `glance()` y `augment()`).
-2. **Backend nativo en Rust**: kernels críticos (`vegdist`, `goffactor`/`wcentre`, `pnpoly`, `data2hill`, `stepacross`/`dijkstra`/`prim`) compilados como librería estática C-ABI (`vegan_rs`).
+1. **Tidyverse design principles**: data-first arguments compatible with the native pipe `|>`, predictable `tibble` outputs with `snake_case` columns, and standard `generics` S3 methods (`tidy()`, `glance()`, and `augment()`).
+2. **Rust-accelerated native backend**: performance-critical numerical kernels (`vegdist`, `goffactor`/`wcentre`, `pnpoly`, `data2hill`, `stepacross`/`stepabyss`/`dijkstra`/`prim`, `getF`, `nestedness`, `decorana`, and `monoMDS`) compiled as a zero-dependency C-ABI static library (`vegan_rs`).
 
-Todas las funciones nuevas usan el prefijo **`vrs_`** para coexistir sin colisiones con el `vegan` clásico de CRAN.
+All new helper functions use the **`vrs_`** prefix so `veganrs` can coexist cleanly alongside CRAN `vegan`.
 
-## 1. Verificar el backend activo
+## 1. Check the Active Backend
 
 ```{r backend}
 library(veganrs)
@@ -32,9 +35,9 @@ library(veganrs)
 vrs_backend()
 ```
 
-## 2. Diversidad y riqueza en formato `tibble`
+## 2. Diversity and Richness as Tibbles
 
-Usamos el conjunto de datos clásico `dune`:
+Using the classic `dune` meadow vegetation dataset:
 
 ```{r diversity}
 data(dune, package = "veganrs")
@@ -53,7 +56,7 @@ shannon
 richness
 ```
 
-Con `dplyr` (opcional), combinar métricas y covariables ambientales es directo:
+With `dplyr` (optional), combining diversity metrics and environmental covariates is straightforward:
 
 ```{r join-env, eval = requireNamespace("dplyr", quietly = TRUE) && requireNamespace("veganrs", quietly = TRUE)}
 library(dplyr)
@@ -76,23 +79,23 @@ dune_metrics |>
   )
 ```
 
-## 3. Disimilitudes ecológicas aceleradas en Rust
+## 3. Rust-Accelerated Ecological Dissimilarities
 
-`vrs_dist()` llama al kernel Rust de `vegdist()` y devuelve un objeto `dist` clásico o, con `as_tibble = TRUE`, una tabla larga lista para análisis o visualización:
+`vrs_dist()` calls the Rust `vegdist()` kernel and returns either a classic `dist` object or, with `as_tibble = TRUE`, a long-format tibble ready for downstream analysis or plotting:
 
 ```{r dist}
-# Objeto dist tradicional (acelerado en Rust)
+# Classic dist object (Rust-accelerated)
 d_bray <- dune |>
   vrs_dist(method = "bray")
 
-# Formato tidy largo (item1, item2, distance)
+# Long tidy tibble (item1, item2, distance)
 d_tbl <- dune |>
   vrs_dist(method = "bray", as_tibble = TRUE)
 
 head(d_tbl)
 ```
 
-También puedes convertir cualquier objeto `dist` existente:
+You can also convert any existing `dist` object:
 
 ```{r tidy-dist}
 d_bray |>
@@ -100,52 +103,56 @@ d_bray |>
   head()
 ```
 
-## 4. Ordenación con `tidy()`, `glance()` y `augment()`
+## 4. Ordination with `tidy()`, `glance()`, and `augment()`
 
 ```{r ordination}
-ord_rda <- rda(dune ~ Management + Moisture, data = dune.env)
+ord_rda <- vrs_rda(dune ~ Management + Moisture, data = dune.env)
 
-# Resumen global del modelo (1 fila)
+# Model-level summary (1 row)
 glance(ord_rda)
 
-# Autovalores y varianza explicada
+# Eigenvalues and proportion of variance explained
 vrs_eigenvals(ord_rda)
 
-# Scores de sitios en formato tibble
+# Site scores as a tibble
 tidy(ord_rda, display = "sites", choices = 1:2) |>
   head()
 
-# Scores de especies
+# Species scores
 vrs_scores(ord_rda, display = "species", choices = 1:2) |>
   head()
 
-# Anexar coordenadas de ordenación a los metadatos originales
+# Augment original metadata with ordination coordinates
 augment(ord_rda, data = dune.env, choices = 1:2) |>
   head()
 ```
 
-### Ajuste ambiental (`envfit`) y ordenación no métrica (`metaMDS`)
+### Environmental Fitting (`envfit`) and Non-metric MDS (`metaMDS`)
 
 ```{r nmds-envfit}
 set.seed(42)
-nmds <- metaMDS(dune, k = 2, trace = 0)
+nmds <- vrs_metaMDS(dune, k = 2, trace = 0)
 glance(nmds)
 
-ef <- envfit(nmds ~ A1 + Moisture + Management, data = dune.env, permutations = 199)
+ef <- vrs_envfit(nmds ~ A1 + Moisture + Management, data = dune.env, permutations = 199)
 tidy(ef)
 ```
 
-## 5. Visualización con `ggplot2` (opcional)
+## 5. Visualization with `ggplot2` (Optional)
 
-```{r ggplot, eval = requireNamespace("ggplot2", quietly = TRUE) && requireNamespace("veganrs", quietly = TRUE)}
+```{r ggplot, fig.width = 7, fig.height = 4.5, out.width = "100%", eval = requireNamespace("ggplot2", quietly = TRUE) && requireNamespace("veganrs", quietly = TRUE)}
 library(ggplot2)
 
 augment(ord_rda, data = dune.env, choices = 1:2) |>
   ggplot(aes(x = RDA1, y = RDA2, colour = Management)) +
   geom_point(size = 3) +
   theme_minimal() +
+  theme(
+    plot.title.position = "plot",
+    plot.margin = margin(10, 16, 10, 10)
+  ) +
   labs(
-    title = "RDA de vegetación (dune)",
-    subtitle = "Flujo tidy con veganrs"
+    title = "Vegetation RDA (dune)",
+    subtitle = "Tidy workflow with veganrs"
   )
 ```

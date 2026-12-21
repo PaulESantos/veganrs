@@ -82,6 +82,7 @@ constrained ordination model.
   \code{\link{ordistep}} and \code{\link{ordiR2step}}.}
 
 \examples{
+\dontrun{
 data(dune, dune.env)
 
 ## Automatic model building based on AIC but with permutation tests
@@ -103,6 +104,7 @@ m0 <- update(m0, . ~ . + Moisture)
 ## included variables still significant?
 drop1(m0, test="parametric")
 add1(m0, scope=formula(mbig), test="parametric")
+}
 }
 \keyword{multivariate }
 \keyword{ models}

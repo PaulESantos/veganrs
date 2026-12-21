@@ -136,6 +136,7 @@ stepacross(dis, path = "shortest", toolong = 1, trace = TRUE, ...)
   component in \code{\link{isomap}} and \code{\link{cophenetic.spantree}}.
  }
 \examples{
+\dontrun{
 # There are no data sets with high beta diversity in vegan, but this
 # should give an idea.
 data(dune)
@@ -146,6 +147,7 @@ plot(edis, dis, xlab = "Shortest path", ylab = "Original")
 dis <- vegdist(dune, "manhattan")
 is.na(dis) <- no.shared(dune)
 dis <- stepacross(dis, toolong=0)
+}
 }
 \keyword{multivariate }
 

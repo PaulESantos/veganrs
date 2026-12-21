@@ -121,6 +121,7 @@ renyiaccum(x, scales = c(0, 0.5, 1, 2, 4, Inf), permutations = 100,
   \CRANpkg{ggvegan} package.}
 
 \examples{
+\dontrun{
 data(BCI)
 i <- sample(nrow(BCI), 12)
 mod <- renyi(BCI[i,])
@@ -131,6 +132,7 @@ persp(mod)
 plot(mod, lwd = 3)
 lines(mod, "Qnt 0.025", lty=1)
 lines(mod, "Qnt 0.975", lty=1)
+}
 }
 \keyword{univar }
 

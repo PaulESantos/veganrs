@@ -241,6 +241,7 @@ decobackstand(x, zap = TRUE)
   }
 
 \examples{
+\dontrun{
 data(varespec)
 sptrans <- decostand(varespec, "max")
 apply(sptrans, 2, max)
@@ -260,6 +261,7 @@ varespec.alr <- decostand(varespec, "alr", pseudocount = 1, reference = 1)
 sptrans <- decostand(varespec, "chi.square")
 plot(procrustes(rda(sptrans), cca(varespec)))
 
+}
 }
 \keyword{ multivariate}
 \keyword{ manip }

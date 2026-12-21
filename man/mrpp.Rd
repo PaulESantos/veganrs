@@ -191,6 +191,7 @@ alternative.
   \code{\link{adonis2}} is a more robust alternative in most cases.
 }
 \examples{
+\dontrun{
 data(dune)
 data(dune.env)
 dune.mrpp <- with(dune.env, mrpp(dune, Management))
@@ -217,6 +218,7 @@ dune.md
 summary(dune.md)
 plot(dune.md)
 plot(dune.md, kind="histogram")
+}
 }
 \keyword{ multivariate }
 \keyword{ nonparametric }

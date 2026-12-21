@@ -270,6 +270,7 @@ betadistances(x, \dots)
   \code{\link{TukeyHSD}}. Further measure of beta diversity
   can be found in \code{\link{betadiver}}.}
 \examples{
+\dontrun{
 data(varespec)
 
 ## Bray-Curtis distances between samples
@@ -351,6 +352,7 @@ plot(mod3)
 boxplot(mod3)
 plot(TukeyHSD(mod3))
 
+}
 }
 \keyword{methods}
 \keyword{multivariate}

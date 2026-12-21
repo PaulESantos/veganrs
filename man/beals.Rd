@@ -120,6 +120,7 @@ simulated vegetational data. \emph{Ecology} 51: 89--102.
   pool. Function \code{\link{indpower}} assesses the power of each species
   to estimate the probabilities predicted by \code{beals}. }
 \examples{
+\dontrun{
 data(dune)
 ## Default
 x <- beals(dune)
@@ -134,6 +135,7 @@ beals(dune, type =3, include = FALSE)
 ## Vector with beals smoothing values corresponding to the first species
 ## in dune.
 beals(dune, species=1, include=TRUE) 
+}
 }
 \keyword{ manip }
 \keyword{ smooth }

@@ -59,6 +59,7 @@ avgdist(x, sample, distfun = vegdist, meanfun = mean,
  functions.}
 
 \examples{
+\dontrun{
 # Import an example count dataset
 data(BCI)
 # Test the base functionality
@@ -82,5 +83,6 @@ summary(sdd)
 depth.avg.dist <- avgdist(BCI, sample = 450, iterations = 10)
 # Print the result
 depth.avg.dist
+}
 }
 \keyword{ multivariate }

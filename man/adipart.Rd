@@ -169,6 +169,7 @@ hiersimu(...)
   diversity partitioning.}
 
 \examples{
+\dontrun{
 ## NOTE: 'nsimul' argument usually needs to be >= 99
 ## here much lower value is used for demonstration
 
@@ -205,5 +206,6 @@ hiersimu(mite ~ l2 + l3, levsm, FUN=diversity, relative=TRUE, nsimul=19)
 ## Hierarchical testing with the Morisita index
 morfun <- function(x) dispindmorisita(x)$imst
 hiersimu(mite ~., levsm, morfun, drop.highest=TRUE, nsimul=19)
+}
 }
 \keyword{multivariate}

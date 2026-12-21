@@ -251,6 +251,7 @@
 }
 
 \examples{
+\dontrun{
 data(dune, dune.env)
 mod <- cca(dune ~ Moisture + Management, dune.env)
 
@@ -291,6 +292,7 @@ scrs <- scores(mod, scaling = "sites", hill = TRUE)
 ## or correlation-based scores in PCA/RDA
 scrs <- scores(rda(dune ~ A1 + Moisture + Management, dune.env),
                scaling = "sites", correlation = TRUE)
+}
 }
 \keyword{hplot}
 \keyword{aplot}

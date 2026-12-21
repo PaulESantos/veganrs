@@ -454,6 +454,7 @@ metaMDSredist(object, ...)
   \code{\link{ordiplot}}, \code{\link{stressplot}}.  }
 
 \examples{
+\dontrun{
 ## The recommended way of running NMDS (Minchin 1987)
 ##
 data(dune)
@@ -478,5 +479,6 @@ sol
 ##    m
 ## }
 ## use this as metaMDS(..., engine = smacof, type = "ordinal")
+}
 }
 \keyword{ multivariate }

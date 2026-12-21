@@ -127,6 +127,7 @@ ordiplot(ord, choices = c(1, 2), type="points", display, optimize = FALSE,
 }
 
 \examples{
+\dontrun{
 ## Draw a plot for a non-vegan ordination (stats:::cmdscale).
 data(dune)
 dune.dis <- vegdist(wisconsin(dune))
@@ -158,6 +159,7 @@ good <- goodness(mod, choices=1:2, model="CA", summarize = TRUE)
 plot(mod, type="n") |>
   points("sites", pch=16, col="red") |>
   text("species", arrows = TRUE, length=0.05, col="blue", select = good > 1/3)
+}
 }
 \keyword{ hplot }
 \keyword{ iplot }

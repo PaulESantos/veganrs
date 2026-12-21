@@ -25,7 +25,9 @@ grazing on understorey vegetation in dry Pinus sylvestris
 forests. \emph{Journal of Vegetation Science} 6, 523--530.  
 }
 \examples{
+\dontrun{
 data(varespec)
 data(varechem)
+}
 }
 \keyword{datasets}

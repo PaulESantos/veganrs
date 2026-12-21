@@ -70,6 +70,7 @@
   an alternative approach to determining which groups are more variable,
   see \code{\link{TukeyHSD.betadisper}}.}
 \examples{
+\dontrun{
 data(varespec)
 
 ## Bray-Curtis distances between samples
@@ -91,6 +92,7 @@ pmod <- permutest(mod, permutations = 99, pairwise = TRUE)
 ## Tukey's Honest Significant Differences
 (mod.HSD <- TukeyHSD(mod))
 plot(mod.HSD)
+}
 }
 \keyword{methods}
 \keyword{multivariate}

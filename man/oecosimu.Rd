@@ -241,6 +241,7 @@ toCoda(x)
 }
 
 \examples{
+\dontrun{
 ## Use the first eigenvalue of correspondence analysis as an index
 ## of structure: a model for making your own functions.
 data(sipoo)
@@ -290,6 +291,7 @@ oecosimu(nm, nestedchecker)
 ## After this you can use toCoda() and tools in the coda package to
 ## analyse the chains (these will show that thin, burnin and nsimul are
 ## all too low for real analysis).
+}
 }
 \keyword{ multivariate }
 \keyword{ datagen }

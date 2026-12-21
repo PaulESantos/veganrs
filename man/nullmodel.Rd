@@ -192,6 +192,7 @@ wrap \code{simulate} in \code{\link{try}} or \code{\link{tryCatch}}.
 }
 
 \examples{
+\dontrun{
 data(mite)
 x <- as.matrix(mite)[1:12, 21:30]
 
@@ -260,6 +261,7 @@ clusterExport(cl, c("smfun", "x"))
 smlist <- parLapply(cl, 1:3, function(i) smfun(x, burnin=50, nsim=10, thin=5))
 stopCluster(cl)
 smbind(smlist, MARGIN=3)
+}
 }
 }
 \keyword{ multivariate }

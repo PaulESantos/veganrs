@@ -1,5 +1,6 @@
 ###<--- BEGIN TESTS --->
 suppressPackageStartupMessages(require(veganrs))
+attach(asNamespace("veganrs"), name = "veganrs_internal_test", warn.conflicts = FALSE)
 
 # Test data
 # data(varespec)

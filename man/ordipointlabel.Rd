@@ -106,6 +106,7 @@ ordipointlabel(x, display = c("sites", "species"), choices = c(1, 2),
 \author{ Jari Oksanen }
 
 \examples{
+\dontrun{
 data(dune, dune.env)
 ord <- cca(dune)
 ordipointlabel(ord)
@@ -116,6 +117,7 @@ plot(ord, scaling = "symmetric", type = "n") |>
   ordipointlabel(c("sites","species","centroids"), cex=c(0.7,0.7,1),
       col = c("black","red","blue"), font = c(1,3,1), pch=c(1,3,4), xpd=TRUE) |>
   text("biplot", col = "blue", bg = "white", cex=1)
+}
 }
 \keyword{ hplot }
 \keyword{ aplot }

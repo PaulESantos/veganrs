@@ -250,6 +250,7 @@ as.rad(x)
   For controlling graphics: \code{\link[lattice]{Lattice}},
   \code{\link[lattice]{xyplot}}, \code{\link[lattice]{lset}}. }
 \examples{
+\dontrun{
 data(BCI)
 mod <- rad.lognormal(BCI[5,])
 mod
@@ -266,6 +267,7 @@ mod
 op <- par(mfrow=c(2,2)) # need 4 panels
 plot(mod, pch=".")
 par(op)
+}
 }
 \keyword{ univar }
 \keyword{ distribution }

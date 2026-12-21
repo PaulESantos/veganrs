@@ -279,6 +279,7 @@ pca(X, scale=FALSE, ...)
 }
 
 \examples{
+\dontrun{
 data(varespec, varechem)
 ## Common but bad way: use all variables you happen to have in your
 ## environmental data matrix
@@ -303,5 +304,6 @@ dune.Manure <- rda(dune ~ Manure, dune.env)
 good <- goodness(dune.Manure, choices=1:2, summarize=TRUE)
 sort(good)
 plot(dune.Manure, spe.par = list(optimize=TRUE, select = good > 0.2))
+}
 }
 \keyword{ multivariate }

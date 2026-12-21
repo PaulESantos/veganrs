@@ -165,6 +165,7 @@ as.preston(x, tiesplit = TRUE, ...)
   way of studying concordance of observed abundances to any distribution model.
 }
 \examples{
+\dontrun{
 data(BCI)
 mod <- fisherfit(BCI[5,])
 mod
@@ -181,6 +182,7 @@ lines(den$x, ncol(BCI)*den$y, lwd=2) # Fairly similar to mod.oct
 ## Extrapolated richness
 veiledspec(mod.oct)
 veiledspec(mod.ll)
+}
 }
 \keyword{ univar }
 \keyword{ distribution }

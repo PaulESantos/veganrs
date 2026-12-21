@@ -105,6 +105,7 @@ SSlomolino(area, Asym, xmid, slope)
   \code{\link{nls}}, \code{\link{fitspecaccum}}. 
 }
 \examples{
+\dontrun{
 ## Get species area data: sipoo.map gives the areas of islands
 data(sipoo, sipoo.map)
 S <- specnumber(sipoo)
@@ -149,6 +150,7 @@ legend("bottomright", c("Arrhenius", "log-log linear", "Gleason", "Gitay",
 allmods <- list(Arrhenius = marr, Gleason = mgle, Gitay = mgit, 
    Lomolino = mlom, MicMen= mmic)
 sapply(allmods, AIC)
+}
 }
 \keyword{ models }
 

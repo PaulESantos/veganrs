@@ -20,3 +20,4 @@ src/*.so
 .RData
 .httr-oauth
 .quarto
+docs

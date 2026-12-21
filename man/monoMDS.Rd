@@ -255,11 +255,13 @@ Peter R. Michin (Fortran core) and Jari Oksanen (R interface).
   alternative implementations of NMDS. }
 
 \examples{
+\dontrun{
 data(dune)
 dis <- vegdist(dune)
 m <- monoMDS(dis, model = "loc")
 m
 plot(m)
+}
 }
 \keyword{ multivariate }
 

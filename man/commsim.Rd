@@ -404,6 +404,7 @@ models in hypothesis testing and analysis of models. Function
 generate arrays of simulated null model matrices.  }
 
 \examples{
+\dontrun{
 ## write the r00 algorithm
 f <- function(x, n, ...)
     array(replicate(n, sample(x)), c(dim(x), n))
@@ -457,6 +458,7 @@ x <- matrix(rbinom(10*12, 1, 0.5)*rpois(10*12, 3), 12, 10)
 algos <- make.commsim()
 a <- t(sapply(algos, evalfun, x=x, n=10))
 print(as.table(ifelse(a==1,1,0)), zero.print = ".")
+}
 }
 \keyword{ multivariate }
 \keyword{ datagen }

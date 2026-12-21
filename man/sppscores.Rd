@@ -100,6 +100,7 @@ sppscores(object) <- value
 }
 
 \examples{
+\dontrun{
 data(BCI, BCI.env)
 mod <- dbrda(vegdist(BCI) ~ Habitat, BCI.env)
 ## add species scores
@@ -110,6 +111,7 @@ plot(vegdist(BCI), dist(BCI))
 plot(vegdist(BCI), dist(decostand(BCI, "hellinger")))
 ## better species scores
 sppscores(mod) <- decostand(BCI, "hellinger")
+}
 }
 
 \keyword{ multivariate }

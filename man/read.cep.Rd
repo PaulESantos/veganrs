@@ -81,9 +81,11 @@ read.cep(file, positive=TRUE)
 
 
 \examples{
+\dontrun{
 ## Provided that you have the file "dune.spe"
 \dontrun{
 theclassic <- read.cep("dune.spe")}
+}
 }
 \keyword{ IO }
 \keyword{ file }

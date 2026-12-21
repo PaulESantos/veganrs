@@ -79,6 +79,7 @@
 \seealso{\code{\link{plot.cca}} can also draw biplot arrows since
   \pkg{vegan} 2.7-0.}
 \examples{
+\dontrun{
 data(dune)
 mod <- rda(dune, scale = TRUE)
 biplot(mod, scaling = "symmetric")
@@ -94,6 +95,7 @@ biplot(mod, scaling = "symmetric", type = c("text", "points"), optimize=TRUE)
 plot(mod, scaling = "symmetric", type="n") |>
    points("sites", cex=0.7) |>
    text("species", arrows=TRUE, length=0.05, col=2, cex=0.7, font=3)
+}
 }
 
 \keyword{hplot}

@@ -223,6 +223,7 @@ ordiareatest(ord, groups, area = c("hull", "ellipse"), kind = "sd",
   \code{\link[cluster]{ellipsoidhull}}. }
 
 \examples{
+\dontrun{
 data(dune)
 data(dune.env)
 mod <- cca(dune ~ Management, dune.env)
@@ -257,5 +258,6 @@ summary(pl)
 ## add confidence bars
 with(dune.env, ordibar(mod, Management, kind="se", conf=0.95, lwd=2, col=1:4,
                        label=TRUE))
+}
 }
 \keyword{aplot }

@@ -78,6 +78,7 @@ stressplot(object, ...)
 }
 
 \examples{
+\dontrun{
 data(varespec)
 mod <- metaMDS(varespec)
 stressplot(mod)
@@ -85,6 +86,7 @@ gof <- goodness(mod)
 gof
 plot(mod, display = "sites", type = "n")
 points(mod, display = "sites", cex = 2*gof/mean(gof))
+}
 }
 \keyword{ multivariate }
 

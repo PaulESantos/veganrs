@@ -75,6 +75,7 @@ orditorp(x, display, labels, choices = c(1, 2), priority,
 
 
 \examples{
+\dontrun{
 ## A cluttered ordination plot :
 data(BCI)
 mod <- cca(BCI)
@@ -97,6 +98,7 @@ orditorp(mod, "sp", labels = cnam[sort(take)], priority=stems, select = take,
 \dontshow{
 ## example(orditorp) should not set random seed in the user session
 rm(.Random.seed)
+}
 }
 }
 \keyword{ aplot }

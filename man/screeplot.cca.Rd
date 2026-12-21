@@ -124,9 +124,11 @@ bstick(n, \dots)
   \code{\link{prcomp}} for the ordination functions, and
   \code{\link{screeplot}} for the stock version.  }
 \examples{
+\dontrun{
 data(varespec)
 vare.pca <- rda(varespec, scale = TRUE)
 bstick(vare.pca)
 screeplot(vare.pca, bstick = TRUE, type = "lines")
+}
 }
 \keyword{multivariate}

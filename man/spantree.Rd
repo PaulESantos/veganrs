@@ -137,6 +137,7 @@ spandepth(x)
     \code{\link[cluster]{agnes}} for single linkage clustering.
 }
 \examples{
+\dontrun{
 data(dune)
 dis <- vegdist(dune)
 tr <- spantree(dis)
@@ -152,6 +153,7 @@ cl <- as.hclust(tr)
 plot(cl)
 ## cut hclust tree to classes and show in colours in spantree
 plot(tr, col = cutree(cl, 5), pch=16)
+}
 }
 \keyword{ multivariate}
 

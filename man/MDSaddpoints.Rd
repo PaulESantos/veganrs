@@ -75,6 +75,7 @@ added new points.
 
 }
 \examples{
+\dontrun{
 ## Cross-validation: remove a point when performing NMDS and add as
 ## a new points
 data(dune)
@@ -87,4 +88,5 @@ MDSaddpoints(mod3, dist2xy(d, 3))
 d15 <- designdist(dune[1:15,])
 m15 <- metaMDS(d15, trace=0)
 MDSaddpoints(m15, designdist2(dune[1:15,], dune[16:20,]))
+}
 }

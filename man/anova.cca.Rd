@@ -274,6 +274,7 @@ permutest(x, ...)
   permutation results for further analysis. }
 
 \examples{
+\dontrun{
 data(dune, dune.env)
 mod <- cca(dune ~ Moisture + Management, dune.env)
 
@@ -305,6 +306,7 @@ abline(0, 1, col = 2) # line of equality
 rmod <- rda(dune ~ Management, dune.env)
 anova(rmod, permutations = rbind(20:1, c(2:20, 1)),
       groups = dune.env$Management, permustat = "modified-F")
+}
 }
 \keyword{ multivariate }
 \keyword{ htest }

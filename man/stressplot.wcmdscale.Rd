@@ -90,11 +90,13 @@
 }
 
 \examples{
+\dontrun{
 data(dune, dune.env)
 mod <- rda(dune)
 stressplot(mod)
 mod <- rda(dune ~ Management, dune.env)
 stressplot(mod, k=3)
+}
 }
 
 \keyword{ multivariate }

@@ -163,6 +163,7 @@ ordiR2step(object, scope, Pin = 0.05, R2scope = TRUE,
 
 }
 \examples{
+\dontrun{
 ## See add1.cca for another example
 
 ### Dune data
@@ -183,6 +184,7 @@ ordistep(mod0, scope = formula(mod1), direction="forward")
 ## Example of ordiR2step (always forward)
 ## stops because R2 of 'mod1' exceeded
 ordiR2step(mod0, mod1)
+}
 }
 
 

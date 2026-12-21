@@ -21,6 +21,6 @@ proportion into a \code{tibble}.
 }
 \examples{
 data(dune, dune.env)
-mod <- rda(dune ~ Management, data = dune.env)
+mod <- vrs_rda(dune ~ Management, data = dune.env)
 vrs_eigenvals(mod)
 }

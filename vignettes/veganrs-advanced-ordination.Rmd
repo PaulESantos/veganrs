@@ -1,8 +1,8 @@
 ---
-title: "Ordenación avanzada, PERMANOVA y permutaciones restringidas con veganrs"
+title: "Advanced Ordination, PERMANOVA, and Restricted Permutations with veganrs"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Ordenación avanzada, PERMANOVA y permutaciones restringidas con veganrs}
+  %\VignetteIndexEntry{Advanced Ordination, PERMANOVA, and Restricted Permutations with veganrs}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -11,19 +11,22 @@ vignette: >
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  out.width = "100%",
   eval = requireNamespace("veganrs", quietly = TRUE) &&
     requireNamespace("permute", quietly = TRUE)
 )
 ```
 
-## Introducción
+## Introduction
 
-Esta viñeta adapta los temas clave del taller avanzado de ecología de comunidades de Gavin Simpson ([`gavinsimpson/esa-advanced-vegan`](https://github.com/gavinsimpson/esa-advanced-vegan)) al flujo moderno de **`veganrs`**:
+This vignette adapts core topics from Gavin Simpson's advanced community ecology workshop ([`gavinsimpson/esa-advanced-vegan`](https://github.com/gavinsimpson/esa-advanced-vegan)) to the modern **`veganrs`** workflow:
 
-1. **Ordenación restringida**: RDA, CCA y dbRDA (`capscale()` / `dbrda()`).
-2. **Permutaciones restringidas**: diseño basado en bloques, parcelas/estratos, series temporales y grillas espaciales con `permute::how()`.
-3. **Pruebas multivariadas entre grupos**: PERMANOVA (`adonis2()`), homogeneidad de dispersión (`betadisper()`), `anosim()` y `mantel()`.
-4. **Diagnósticos, variables ambientales y partición de varianza** (`envfit()`, `varpart()`).
+1. **Constrained ordination**: RDA, CCA, and dbRDA (`capscale()` / `dbrda()`).
+2. **Restricted permutations**: block, plot/strata, and time-series designs with `permute::how()`.
+3. **Multivariate group tests**: PERMANOVA (`adonis2()`), homogeneity of dispersion (`betadisper()`), `anosim()`, and `mantel()`.
+4. **Diagnostics, environmental fitting, and variance partitioning** (`envfit()`, `varpart()`).
 
 ```{r libs}
 library(veganrs)
@@ -35,16 +38,16 @@ data(varespec, package = "veganrs")
 data(varechem, package = "veganrs")
 ```
 
-## 1. Ordenación restringida: RDA, CCA y dbRDA
+## 1. Constrained Ordination: RDA, CCA, and dbRDA
 
-### Redundancy Analysis (RDA) con transformación Hellinger
+### Redundancy Analysis (RDA) with Hellinger Transformation
 
-En comunidades ecológicas con muchos ceros, aplicar una transformación Hellinger antes de RDA evita el efecto herradura y hace que la distancia euclidiana sea ecológicamente interpretable:
+For community datasets with many zeros, applying a Hellinger transformation prior to RDA avoids the horseshoe effect and makes Euclidean distance ecologically interpretable:
 
 ```{r rda}
-dune_hel <- decostand(dune, method = "hellinger")
+dune_hel <- vrs_decostand(dune, method = "hellinger")
 
-mod_rda <- rda(dune_hel ~ A1 + Moisture + Management, data = dune.env)
+mod_rda <- vrs_rda(dune_hel ~ A1 + Moisture + Management, data = dune.env)
 
 glance(mod_rda)
 vrs_eigenvals(mod_rda)
@@ -53,7 +56,7 @@ vrs_eigenvals(mod_rda)
 ### Canonical Correspondence Analysis (CCA)
 
 ```{r cca}
-mod_cca <- cca(dune ~ A1 + Moisture + Management, data = dune.env)
+mod_cca <- vrs_cca(dune ~ A1 + Moisture + Management, data = dune.env)
 
 glance(mod_cca)
 tidy(mod_cca, display = "sites", choices = 1:2) |>
@@ -62,10 +65,10 @@ tidy(mod_cca, display = "sites", choices = 1:2) |>
 
 ### Distance-based RDA (dbRDA / `capscale`)
 
-Cuando se desea usar una disimilitud ecológica no euclidiana (como Bray-Curtis, calculada por el backend Rust de `veganrs`):
+When a non-Euclidean ecological dissimilarity (such as Bray-Curtis, computed by the Rust backend of `veganrs`) is preferred:
 
 ```{r dbrda}
-mod_dbrda <- capscale(
+mod_dbrda <- vrs_capscale(
   dune ~ A1 + Moisture + Management,
   data = dune.env,
   distance = "bray"
@@ -74,13 +77,13 @@ mod_dbrda <- capscale(
 glance(mod_dbrda)
 ```
 
-## 2. Permutaciones restringidas con `permute::how()`
+## 2. Restricted Permutations with `permute::how()`
 
-En ecología, los datos suelen presentar dependencia espacial, temporal o jerárquica (parcelas, bloques, medidas repetidas). Usar permutaciones libres sobre datos no independientes infla la tasa de error Tipo I.
+Ecological datasets commonly exhibit spatial, temporal, or hierarchical dependence (plots, blocks, repeated measures). Free permutations on non-independent observations inflate the Type I error rate.
 
-### Bloques (p. ej. tipo de manejo)
+### Blocks (e.g., Management Regime)
 
-Restringimos la intercambiabilidad **dentro** de cada nivel de `Management`:
+Restrict exchangeability **within** each level of `Management`:
 
 ```{r perm-blocks}
 ctrl_blocks <- how(
@@ -92,12 +95,12 @@ set.seed(123)
 anova(mod_rda, permutations = ctrl_blocks, by = "term")
 ```
 
-### Diseño de parcelas / estratos (`Plots`)
+### Plot / Strata Design (`Plots`)
 
-Para diseños tipo *split-plot* o medidas repetidas, `permute` exige que los estratos (`strata`) estén **balanceados** cuando se permutan parcelas completas (`type = "free"`):
+For split-plot or repeated-measures designs, `permute` requires **balanced** strata when permuting whole plots (`type = "free"`):
 
 ```{r perm-plots}
-# Ejemplo balanceado: 5 parcelas con 4 subparcelas cada una (20 sitios)
+# Balanced example: 5 plots with 4 subplots each (20 sites)
 plot_id <- gl(5, 4)
 
 ctrl_plots <- how(
@@ -110,11 +113,11 @@ set.seed(123)
 anova(mod_rda, permutations = ctrl_plots)
 ```
 
-> **Nota**: Si los grupos están desbalanceados (como `dune.env$Use`), usa `Plots(strata = dune.env$Use, type = "none")` para permutar únicamente **dentro** de cada estrato (o `blocks = dune.env$Use`).
+> **Note**: If groups are unbalanced (such as `dune.env$Use`), use `Plots(strata = dune.env$Use, type = "none")` to permute strictly **within** each stratum (or `blocks = dune.env$Use`).
 
-### Series temporales o gradientes ordenados
+### Time Series or Ordered Gradients
 
-Para secuencias temporales o transectos equidistantes, los desplazamientos cíclicos (`type = "series"`) preservan la autocorrelación:
+For time series or equally spaced transects, cyclic shifts (`type = "series"`) preserve autocorrelation:
 
 ```{r perm-series}
 ctrl_series <- how(
@@ -125,13 +128,13 @@ ctrl_series <- how(
 ctrl_series
 ```
 
-## 3. Pruebas entre grupos: PERMANOVA, `betadisper`, ANOSIM y Mantel
+## 3. Group Tests: PERMANOVA, `betadisper`, ANOSIM, and Mantel
 
 ### PERMANOVA (`adonis2`)
 
 ```{r permanova}
 set.seed(42)
-perm_res <- adonis2(
+perm_res <- vrs_adonis2(
   dune ~ Management + Moisture,
   data = dune.env,
   method = "bray",
@@ -142,23 +145,23 @@ perm_res <- adonis2(
 perm_res
 ```
 
-### Verificación de dispersión multivariada (`betadisper`)
+### Multivariate Dispersion Check (`betadisper`)
 
-Un resultado significativo en PERMANOVA puede deberse a diferencias en ubicación (centroides) o en dispersión (varianza dentro de grupo). `betadisper()` permite comprobar ese supuesto:
+A significant PERMANOVA result can reflect differences in location (centroids), dispersion (within-group variance), or both. `betadisper()` checks this assumption:
 
 ```{r betadisper}
 d_bray <- dune |>
   vrs_dist(method = "bray")
 
-bd <- betadisper(d_bray, group = dune.env$Management)
+bd <- vrs_betadisper(d_bray, group = dune.env$Management)
 anova(bd)
 ```
 
-### ANOSIM y Mantel con resumen `tidy()`
+### ANOSIM and Mantel with `tidy()` Summaries
 
 ```{r anosim-mantel}
 set.seed(42)
-an <- anosim(d_bray, grouping = dune.env$Management, permutations = 499)
+an <- vrs_anosim(d_bray, grouping = dune.env$Management, permutations = 499)
 tidy(an)
 
 d_chem <- varespec |>
@@ -166,19 +169,19 @@ d_chem <- varespec |>
 d_env <- dist(scale(varechem[, c("N", "P", "K", "pH")]))
 
 set.seed(42)
-mn <- mantel(d_chem, d_env, method = "pearson", permutations = 499)
+mn <- vrs_mantel(d_chem, d_env, method = "pearson", permutations = 499)
 tidy(mn)
 ```
 
-## 4. Diagnóstico con `envfit()` y partición de varianza (`varpart`)
+## 4. Diagnostics with `envfit()` and Variance Partitioning (`varpart`)
 
 ```{r envfit-varpart}
 set.seed(42)
-ef <- envfit(mod_rda ~ A1 + Moisture + Manure, data = dune.env, permutations = 499)
+ef <- vrs_envfit(mod_rda ~ A1 + Moisture + Manure, data = dune.env, permutations = 499)
 tidy(ef)
 
-# Partición de varianza entre suelo (A1, Moisture) y manejo (Management, Use)
-vp <- varpart(
+# Partition variance between soil (A1, Moisture) and management (Management, Use)
+vp <- vrs_varpart(
   dune_hel,
   ~ A1 + Moisture,
   ~ Management + Use,
@@ -187,7 +190,7 @@ vp <- varpart(
 vp$part$indfract
 ```
 
-## Referencias
+## References
 
 - Simpson, G. L. *Advanced Community Data Analysis Using Vegan* (ESA Workshop): <https://github.com/gavinsimpson/esa-advanced-vegan>
 - Simpson, G. L. *permute: Functions for Generating Restricted Permutations of Data*.

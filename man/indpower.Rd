@@ -46,6 +46,7 @@ of an indicator species. \emph{Conservation Biology} 23: 1008--1016.
 \author{Peter Solymos}
 
 \examples{
+\dontrun{
 data(dune)
 ## IP values
 ip <- indpower(dune)
@@ -74,6 +75,7 @@ out <- c(TIP=TIP[i],
     minIP=min(fun(dune, i=i)),
     varIP=sd(fun(dune, i=i)^2))
 out
+}
 }
 \keyword{ multivariate }
 

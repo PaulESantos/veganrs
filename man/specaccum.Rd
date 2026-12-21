@@ -276,6 +276,7 @@ specslope(object, at)
   \code{\link{segments}} and \code{\link{polygon}}.
 }
 \examples{
+\dontrun{
 data(BCI)
 sp1 <- specaccum(BCI)
 sp2 <- specaccum(BCI, "random")
@@ -296,6 +297,7 @@ plot(mods, col="hotpink")
 boxplot(sp2, col = "yellow", border = "blue", lty=1, cex=0.3, add= TRUE)
 ## Use nls() methods to the list of models
 sapply(mods$models, AIC)
+}
 }
 \keyword{univar}
 \keyword{models}

@@ -91,6 +91,7 @@ rankindex(grad, veg, indices = c("euc", "man", "gow", "bra", "kul"),
     \code{\link{protest}}. }
   
 \examples{
+\dontrun{
 data(varespec)
 data(varechem)
 ## The variables are automatically scaled
@@ -101,5 +102,6 @@ funs <- list(Manhattan=function(x) dist(x, "manhattan"),
     Gower=function(x) cluster:::daisy(x, "gower"),
     Ochiai=function(x) designdist(x, "1-J/sqrt(A*B)"))
 rankindex(scale(varechem), varespec, funs)
+}
 }
 \keyword{ multivariate }

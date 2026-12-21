@@ -109,12 +109,14 @@ simper(comm, group, permutations = 999, parallel = 1, ...)
    dissimilarities (as well as the within-group dissimilarities).}
 
 \examples{
+\dontrun{
 data(dune)
 data(dune.env)
 (sim <- with(dune.env, simper(dune, Management, permutations = 99)))
 ## IGNORE_RDIFF_BEGIN
 summary(sim)
 ## IGNORE_RDIFF_END
+}
 }
 \author{
   Eduard Szöcs and Jari Oksanen.

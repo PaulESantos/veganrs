@@ -31,9 +31,9 @@ data(mite)
 data(mite.env)
 data(mite.pcnm)
 
-mite_hel <- decostand(mite, method = "hellinger")
+mite_hel <- vrs_decostand(mite, method = "hellinger")
 
-vp2 <- varpart(
+vp2 <- vrs_varpart(
   mite_hel,
   ~ SubsDens + WatrCont,
   ~ Substrate + Shrub + Topo,
@@ -49,7 +49,7 @@ plot(vp2, bg = c("steelblue", "darkorange"))
 using partial RDA (or dbRDA with `distance`):
 
 ```{r vp3}
-vp3 <- varpart(
+vp3 <- vrs_varpart(
   mite_hel,
   ~ SubsDens + WatrCont,
   ~ Substrate + Shrub + Topo,
@@ -65,7 +65,7 @@ plot(vp3, bg = c("steelblue", "darkorange", "seagreen"))
 Individual pure fractions can be tested with partial `rda()` and `anova()`:
 
 ```{r test-fraction}
-mod_pure <- rda(
+mod_pure <- vrs_rda(
   mite_hel ~ SubsDens + WatrCont + Condition(Substrate + Shrub + Topo),
   data = mite.env
 )

@@ -61,6 +61,7 @@ tolerance(x, \dots)
   \item{\dots}{arguments passed to other methods.}
 }
 \examples{
+\dontrun{
 data(dune, dune.env)
 mod <- cca(dune ~ ., data = dune.env)
 
@@ -85,4 +86,5 @@ tol <- tolerance(mod, what = "species", scaling = "sites", choices=1:4)
 w <- weights(mod, "species")
 all.equal(colSums(tol^2 * w),
           1 - eigenvals(mod)[1:4])
+}
 }

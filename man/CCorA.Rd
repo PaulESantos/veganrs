@@ -124,6 +124,7 @@ to \code{\link{biplot.default}}; consult its help page for configuring biplots.
   Jari Oksanen. }
 
 \examples{
+\dontrun{
 # Example using two mite groups. The mite data are available in vegan
 data(mite)
 # Two mite species associations (Legendre 2005, Fig. 4)
@@ -149,6 +150,7 @@ mat2 <- matrix(rnorm(100),20,5)
 out2 = CCorA(mat1, mat2, permutations=99)
 out2
 biplot(out2, "b")
+}
 }
 
 \keyword{ multivariate }

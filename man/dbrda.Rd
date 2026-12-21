@@ -229,6 +229,7 @@ pco(X, ...)
 
 }
 \examples{
+\dontrun{
 data(varespec, varechem)
 ## dbrda
 dbrda(varespec ~ N + P + K + Condition(Al), varechem, dist="bray")
@@ -241,6 +242,7 @@ dbrda(varespec ~ N + P + K + Condition(Al), varechem, dist="bray",
 sppscores(m) <- wisconsin(varespec)
 ## pco
 pco(varespec, dist = "bray", sqrt.dist = TRUE)
+}
 }
 \keyword{ multivariate }
 

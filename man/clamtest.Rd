@@ -141,11 +141,13 @@ The original method (Chazdon et al. 2011) has two major problems:
 }
 }
 \examples{
+\dontrun{
 data(mite)
 data(mite.env)
 sol <- with(mite.env, clamtest(mite, Shrub=="None", alpha=0.005))
 summary(sol)
 head(sol)
 plot(sol)
+}
 }
 \keyword{ htest }

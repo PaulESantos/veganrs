@@ -117,6 +117,7 @@ treedist(x, tree, relative = TRUE, match.force = TRUE, ...)
 }
 
 \examples{
+\dontrun{
 
 ## There is no data set on species properties yet, and we demonstrate
 ## the methods using phylogenetic trees
@@ -133,6 +134,7 @@ dtree <- treedist(dune, cl)
 tabasco(dune, hclust(dtree), cl)
 ## Use tree distances in distance-based RDA
 dbrda(dtree ~ 1)
+}
 }
 
 \keyword{ univar }

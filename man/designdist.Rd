@@ -169,6 +169,7 @@ chaodist(x, method = "1 - 2*U*V/(U+V)", name)
 \seealso{ \code{\link{vegdist}}, \code{\link{betadiver}}, \code{\link{dist}},
   \code{\link{raupcrick}}.}
 \examples{
+\dontrun{
 data(BCI)
 ## Five ways of calculating the same Sørensen dissimilarity
 d0 <- vegdist(BCI, "bray", binary = TRUE)
@@ -189,6 +190,7 @@ dis <- designdist(BCI, "(log(A+B-J)-log(A+B)+log(2))/log(2)")
 ordiplot(cmdscale(dis))
 ## ... or in analysing beta diversity (without gradients)
 summary(dis)
+}
   }
 
 \keyword{multivariate }

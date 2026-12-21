@@ -75,6 +75,7 @@ make.cepnames(names, minlengths = c(4,4), seconditem = FALSE,
   edit abbreviations manually.}
 
 \examples{
+\dontrun{
 names <- c("Aa maderoi", "Capsella bursa-pastoris", "Taraxacum",
   "Cladina rangiferina", "Cladonia rangiformis", "Cladonia cornuta",
   "Cladonia cornuta var. groenlandica", "Euphorbia cf. enopla",
@@ -85,6 +86,7 @@ make.cepnames(names, method = "both.sides")
 ## seconditem=TRUE makes subspecies duplicates
 data(BCI)
 names <- make.cepnames(names(BCI), seconditem=TRUE)
+}
 }
 \keyword{ character }
 

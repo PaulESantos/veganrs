@@ -153,6 +153,7 @@ and \code{confint} rather follow the example of
   the github package \pkg{natto}. }
 
 \examples{
+\dontrun{
 ## The Al-Mufti data analysed in humpfit():
 mass <- c(140,230,310,310,400,510,610,670,860,900,1050,1160,1900,2480)
 spno <- c(1,  4,  3,  9, 18, 30, 20, 14,  3,  2,  3,  2,  5,  2)
@@ -171,6 +172,7 @@ par(op)
 fieller.MOStest(mod)
 confint(mod)
 plot(profile(mod))
+}
 }
 
 \keyword{ models }

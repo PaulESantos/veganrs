@@ -2,7 +2,7 @@
 
 ### This file contains basic unit tests for simulating null
 ### models. Currently we just test the marginal properties of null
-### models using example(commsim).
+### models using example(commsim, run.dontrun = TRUE).
 
 ### We had more extensive tests that also displayed heads of simulated
 ### matrices (not only the marginal sums), but these were unstable
@@ -19,8 +19,23 @@
 
 ###<--- BEGIN TESTS --->
 suppressPackageStartupMessages(require(veganrs))
+attach(asNamespace("veganrs"), name = "veganrs_internal_test", warn.conflicts = FALSE)
+local({
+    ns <- asNamespace("veganrs")
+    s3 <- getNamespaceInfo(ns, "S3methods")
+    for (i in seq_len(nrow(s3))) {
+        gen <- s3[i, 1L]; cls <- s3[i, 2L]
+        if (startsWith(cls, "vrs_") && !(gen %in% c("tidy", "glance", "augment"))) {
+            orig_cls <- substring(cls, 5L)
+            fn_name <- paste0(gen, ".", orig_cls)
+            if (exists(fn_name, envir = ns, inherits = FALSE)) {
+                registerS3method(gen, orig_cls, get(fn_name, envir = ns, inherits = FALSE), envir = ns)
+            }
+        }
+    }
+})
 set.seed(4711)
-example(commsim)
+example(commsim, run.dontrun = TRUE)
 
 ### clean
 rm(list = ls())

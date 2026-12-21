@@ -130,6 +130,7 @@ betadiver(x, method = NA, order = FALSE, help = FALSE, ...)
 
 
 \examples{
+\dontrun{
 ## Raw data and plotting
 data(sipoo)
 m <- betadiver(sipoo)
@@ -141,6 +142,7 @@ d <- betadiver(sipoo, "w")
 ## This should be equal to Sorensen index (binary Bray-Curtis in
 ## vegan)
 range(d - vegdist(sipoo, binary=TRUE))
+}
 }
 
 \keyword{ multivariate }

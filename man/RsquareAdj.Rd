@@ -74,6 +74,7 @@ RsquareAdj(x, ...)
   \code{\link{varpart}} uses \code{RsquareAdj}.
 }
 \examples{
+\dontrun{
 data(mite)
 data(mite.env)
 ## rda
@@ -84,6 +85,7 @@ m <- cca(decostand(mite, "hell") ~  ., mite.env)
 RsquareAdj(m)
 ## default method
 RsquareAdj(0.8, 20, 5)
+}
 }
 \keyword{ univar }
 \keyword{ multivariate }

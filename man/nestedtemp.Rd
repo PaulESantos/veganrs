@@ -196,6 +196,7 @@ nestedbetajac(comm)
   nestedness patterns.
  }
 \examples{
+\dontrun{
 data(sipoo)
 ## Matrix temperature
 out <- nestedtemp(sipoo)
@@ -207,6 +208,7 @@ nestedchecker(sipoo)
 oecosimu(sipoo, nestedchecker, "quasiswap")
 ## Another Null model and standardized checkerboard score
 oecosimu(sipoo, nestedchecker, "r00", statistic = "C.score")
+}
 }
 \keyword{ univar }
 

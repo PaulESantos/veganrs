@@ -121,6 +121,7 @@ Whittaker, R. (1972). Evolution and measurement of species diversity.
   \code{\link{hiersimu}} for hierarchical null model testing
   and \code{\link{oecosimu}} for permutation settings and calculating \eqn{p}-values.}
 \examples{
+\dontrun{
 ## NOTE: 'nsimul' argument usually needs to be >= 99
 ## here much lower value is used for demonstration
 
@@ -142,5 +143,6 @@ multipart(mite, levsm, index="renyi", scales=1, nsimul=19)
 multipart(mite ~ l2 + l3, levsm, index="renyi", scales=1, nsimul=19)
 multipart(mite ~ ., levsm, index="renyi", scales=1, nsimul=19, relative=TRUE)
 multipart(mite ~ ., levsm, index="renyi", scales=1, nsimul=19, global=TRUE)
+}
 }
 \keyword{multivariate}

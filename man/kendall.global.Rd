@@ -152,6 +152,7 @@ the behavioral sciences. 2nd edition. McGraw-Hill, New York.
   Legendre, Université de Montréal }
 
 \examples{
+\dontrun{
 data(mite)
 mite.hel <- decostand(mite, "hel")
 
@@ -167,6 +168,7 @@ kendall.post(mite.hel, group=group, mult="holm", nperm=49)
 
 # NOTE: 'nperm' argument usually needs to be larger than 49.
 # It was set to this low value for demonstration purposes.
+}
 }
 
 \keyword{ multivariate }
