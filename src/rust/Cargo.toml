@@ -1,0 +1,16 @@
+[package]
+name = "vegan_rs"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+description = "High-performance Rust kernels for the veganrs R package"
+
+[lib]
+name = "vegan_rs"
+crate-type = ["staticlib"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"

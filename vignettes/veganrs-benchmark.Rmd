@@ -1,0 +1,181 @@
+---
+title: "Benchmark: vegan clásico (C) vs veganrs (Rust)"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Benchmark: vegan clásico (C) vs veganrs (Rust)}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+has_both <- requireNamespace("vegan", quietly = TRUE) &&
+  requireNamespace("veganrs", quietly = TRUE)
+
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  eval = has_both
+)
+```
+
+## Objetivo
+
+Esta viñeta compara de forma reproducible el **`vegan` clásico** (backend en **C**) frente a **`veganrs`** (backend en **Rust** vía C-ABI estático `vegan_rs`) en dos dimensiones:
+
+1. **Equivalencia numérica** (`all.equal()` con tolerancia de punto flotante).
+2. **Velocidad de ejecución** en múltiples tamaños de matriz e índices de disimilitud.
+
+```{r info}
+if (requireNamespace("veganrs", quietly = TRUE)) {
+  print(veganrs::vrs_backend())
+}
+if (requireNamespace("vegan", quietly = TRUE)) {
+  cat("vegan versión:", as.character(utils::packageVersion("vegan")), "\n")
+}
+```
+
+## Helper de medición
+
+Si el paquete `bench` está instalado se usa `bench::mark()` (con medianas, iteraciones por segundo y asignación de memoria); en caso contrario, se usa un fallback con `system.time()` en R base.
+
+```{r helper}
+measure_pair <- function(expr_vegan, expr_veganrs, label, reps = 10L) {
+  ev_v <- substitute(expr_vegan)
+  ev_r <- substitute(expr_veganrs)
+  pf <- parent.frame()
+
+  res_v <- eval(ev_v, envir = pf)
+  res_r <- eval(ev_r, envir = pf)
+  eq <- isTRUE(all.equal(as.numeric(res_v), as.numeric(res_r), tolerance = 1e-12))
+
+  if (requireNamespace("bench", quietly = TRUE)) {
+    bm <- bench::mark(
+      vegan_c = eval(ev_v, envir = pf),
+      veganrs_rust = eval(ev_r, envir = pf),
+      iterations = reps,
+      check = FALSE
+    )
+    t_v <- as.numeric(bm$median[1L]) * 1000
+    t_r <- as.numeric(bm$median[2L]) * 1000
+  } else {
+    tv <- replicate(reps, system.time(eval(ev_v, envir = pf))[["elapsed"]])
+    tr <- replicate(reps, system.time(eval(ev_r, envir = pf))[["elapsed"]])
+    t_v <- stats::median(tv) * 1000
+    t_r <- stats::median(tr) * 1000
+  }
+
+  tibble::tibble(
+    benchmark = label,
+    vegan_ms = round(t_v, 3),
+    veganrs_ms = round(t_r, 3),
+    speedup_x = if (t_r > 0) round(t_v / t_r, 2) else NA_real_,
+    exact_match = eq
+  )
+}
+
+make_comm <- function(n_sites, n_species, seed = 101L) {
+  set.seed(seed)
+  m <- matrix(
+    stats::rpois(n_sites * n_species, lambda = 2.5),
+    nrow = n_sites,
+    ncol = n_species
+  )
+  # Introducir esparsidad realista (~60% de ceros)
+  mask <- matrix(stats::runif(n_sites * n_species) < 0.6, nrow = n_sites)
+  m[mask] <- 0
+  rownames(m) <- paste0("site_", seq_len(n_sites))
+  colnames(m) <- paste0("sp_", seq_len(n_species))
+  m
+}
+```
+
+## 1. Benchmark de `vegdist()` por tamaño de matriz
+
+Evaluamos `bray` en tres escalas crecientes: pequeña (`50×30`), mediana (`200×100`) y grande (`500×150`):
+
+```{r bench-sizes}
+m_small <- make_comm(50L, 30L)
+m_med   <- make_comm(200L, 100L)
+m_large <- make_comm(500L, 150L)
+
+res_sizes <- do.call(rbind, list(
+  measure_pair(
+    vegan::vegdist(m_small, method = "bray"),
+    veganrs::vrs_dist(m_small, method = "bray"),
+    label = "bray 50x30",
+    reps = 20L
+  ),
+  measure_pair(
+    vegan::vegdist(m_med, method = "bray"),
+    veganrs::vrs_dist(m_med, method = "bray"),
+    label = "bray 200x100",
+    reps = 10L
+  ),
+  measure_pair(
+    vegan::vegdist(m_large, method = "bray"),
+    veganrs::vrs_dist(m_large, method = "bray"),
+    label = "bray 500x150",
+    reps = 5L
+  )
+))
+
+res_sizes
+```
+
+## 2. Benchmark de `vegdist()` por índice de disimilitud (`250×120`)
+
+```{r bench-methods}
+m_idx <- make_comm(250L, 120L)
+methods <- c("bray", "jaccard", "euclidean", "hellinger", "canberra", "gower")
+
+res_methods <- do.call(rbind, lapply(methods, function(mtd) {
+  measure_pair(
+    vegan::vegdist(m_idx, method = mtd),
+    veganrs::vrs_dist(m_idx, method = mtd),
+    label = paste0("250x120 ", mtd),
+    reps = 8L
+  )
+}))
+
+res_methods
+```
+
+## 3. Benchmark de `stepacross()` (caminos más cortos / Dijkstra)
+
+```{r bench-stepacross}
+m_sa <- make_comm(120L, 60L)
+d_sa <- veganrs::vrs_dist(m_sa, method = "bray")
+
+res_sa <- measure_pair(
+  suppressWarnings(vegan::stepacross(d_sa, path = "shortest", toolong = 0.85, trace = FALSE)),
+  suppressWarnings(veganrs::stepacross(d_sa, path = "shortest", toolong = 0.85, trace = FALSE)),
+  label = "stepacross shortest 120",
+  reps = 5L
+)
+
+res_sa
+```
+
+## 4. Visualización de resultados (opcional)
+
+```{r plot, eval = has_both && requireNamespace("ggplot2", quietly = TRUE)}
+library(ggplot2)
+
+res_methods |>
+  ggplot(aes(x = reorder(benchmark, speedup_x), y = speedup_x)) +
+  geom_col() +
+  geom_hline(yintercept = 1, linetype = "dashed") +
+  coord_flip() +
+  theme_minimal() +
+  labs(
+    title = "Aceleración de veganrs (Rust) vs vegan clásico (C)",
+    subtitle = "Valores > 1x indican mayor velocidad en veganrs",
+    x = NULL,
+    y = "Speedup (median vegan / median veganrs)"
+  )
+```
+
+## Notas metodológicas
+
+- Los resultados exactos dependen de la CPU, el nivel de optimización del compilador C (`gcc`/`clang`) usado al instalar `vegan` y el perfil de compilación de Rust (`opt-level = 3`, `lto = "thin"`).
+- En la Fase 1, `vegdist`, `goffactor`/`wcentre`, `pnpoly`, `data2hill` y `stepacross`/`stepabyss`/`dykstrapath`/`primtree` ya se ejecutan en Rust. En la Fase 2 se portarán `getF.c` y `nestedness.c` (y se evaluará paralelización opcional con `rayon` para matrices muy grandes).

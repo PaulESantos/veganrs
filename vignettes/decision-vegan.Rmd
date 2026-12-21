@@ -1,0 +1,74 @@
+---
+title: "Design decisions and implementation"
+author: "Jari Oksanen & Paul Efren Santos Andrade"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Design decisions and implementation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+library(veganrs)
+```
+
+This HTML R Markdown vignette updates the classic *Design decisions and
+implementation* document to describe both the inherited design of **vegan** and
+the **veganrs** architecture (tidy API + Rust backend).
+
+## 1. Native Backend Architecture (Rust)
+
+`veganrs` replaces all legacy C numerical kernels with a zero-dependency Rust
+static library (`src/rust/vegan_rs`), exposed via stable C-ABI shims so that
+all R entry points in `src/init.c` remain backward compatible:
+
+| Module | Original C File | Rust Implementation |
+| :--- | :--- | :--- |
+| Dissimilarity indices (`vegdist`, `minterms`, `chaoterms`) | `src/vegdist.c` | `src/rust/src/vegdist.rs` |
+| Factor goodness-of-fit & weighted centering | `src/goffactor.c` | `src/rust/src/goffactor.rs` |
+| Point-in-polygon (`pnpoly`) | `src/pnpoly.c` | `src/rust/src/pnpoly.rs` |
+| CEP sparse conversion (`data2hill`) | `src/data2hill.c` | `src/rust/src/data2hill.rs` |
+| Graph traversal (`stepacross`, `stepabyss`, Dijkstra, Prim) | `src/stepacross.c` | `src/rust/src/stepacross.rs` |
+| Permutation pseudo-F, QR, SVD & eigen | `src/getF.c` | `src/rust/src/get_f.rs` |
+| Null models & random rarefaction | `src/nestedness.c` | `src/rust/src/nestedness.rs` |
+| Detrended Correspondence Analysis (`decorana`) | `src/decorana.f` | `src/rust/src/decorana.rs` |
+| Non-metric / hybrid MDS (`monoMDS`) | `src/monoMDS.f` | `src/rust/src/monomds.rs` |
+
+Zero Fortran source files remain in `src/`.
+
+```{r backend}
+vrs_backend()
+```
+
+## 2. Numerical Compatibility & RNG
+
+- `get_f.rs` calls R's linked BLAS/LAPACK/LINPACK routines directly so
+  constrained ordination permutation tests match `vegan` bit-for-bit.
+- `nestedness.rs` calls R's `GetRNGstate()`, `PutRNGstate()`, and
+  `R_unif_index()` so `set.seed()` in R yields identical null-model matrices
+  and rarefactions.
+- `stepacross.rs` uses an iterative DFS to avoid stack overflow on large
+  connected graphs.
+
+## 3. Parallel Processing and Tidy API
+
+All parallel workers load `veganrs` explicitly (`library(veganrs)`), and the
+`vrs_*` tidy helpers plus `generics::tidy()`, `generics::glance()`, and
+`generics::augment()` methods allow `veganrs` to coexist cleanly alongside
+classic `vegan`.
+
+```{r quick-check}
+data(dune, dune.env)
+mod <- rda(dune ~ Management, data = dune.env)
+glance(mod)
+```
+
+## 4. Vignettes as HTML
+
+Converting all legacy Sweave `.Rnw` vignettes to HTML `.Rmd` removes the
+dependency on LaTeX and Ghostscript during `R CMD check --as-cran` and provides
+native browser rendering on GitHub Pages via `pkgdown`.

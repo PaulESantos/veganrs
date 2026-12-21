@@ -1,0 +1,80 @@
+---
+title: "Partition of Variation"
+author: "Pierre Legendre (adapted for veganrs)"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Partition of Variation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 5
+)
+library(veganrs)
+```
+
+This HTML R Markdown vignette adapts Pierre Legendre's *Partition of Variation*
+guide for **`veganrs`**.
+
+## 1. Two-Table Variation Partitioning
+
+Using the `mite` community dataset with environmental (`mite.env`) and spatial
+PCNM (`mite.pcnm`) predictors:
+
+```{r mite-data}
+data(mite)
+data(mite.env)
+data(mite.pcnm)
+
+mite_hel <- decostand(mite, method = "hellinger")
+
+vp2 <- varpart(
+  mite_hel,
+  ~ SubsDens + WatrCont,
+  ~ Substrate + Shrub + Topo,
+  data = mite.env
+)
+vp2
+plot(vp2, bg = c("steelblue", "darkorange"))
+```
+
+## 2. Three- and Four-Table Variation Partitioning
+
+`varpart()` partitions the adjusted $R^2$ among up to four explanatory tables
+using partial RDA (or dbRDA with `distance`):
+
+```{r vp3}
+vp3 <- varpart(
+  mite_hel,
+  ~ SubsDens + WatrCont,
+  ~ Substrate + Shrub + Topo,
+  mite.pcnm[, 1:4],
+  data = mite.env
+)
+vp3$part$indfract
+plot(vp3, bg = c("steelblue", "darkorange", "seagreen"))
+```
+
+## 3. Testing Individual Fractions
+
+Individual pure fractions can be tested with partial `rda()` and `anova()`:
+
+```{r test-fraction}
+mod_pure <- rda(
+  mite_hel ~ SubsDens + WatrCont + Condition(Substrate + Shrub + Topo),
+  data = mite.env
+)
+glance(mod_pure)
+set.seed(42)
+anova(mod_pure, permutations = 199)
+```
+
+## 4. Reference Diagrams
+
+The original vector diagrams are bundled in `vignettes/varpart23.pdf` and
+`vignettes/varpart4.pdf` for reference.

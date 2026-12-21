@@ -1,0 +1,106 @@
+---
+title: "Introduction to ordination in vegan"
+author: "Jari Oksanen (adapted for veganrs)"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Introduction to ordination in vegan}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 4.5
+)
+library(veganrs)
+```
+
+This document is an HTML R Markdown adaptation of the classic *Introduction to
+ordination in vegan* vignette, updated to run with **`veganrs`** (tidy API and
+Rust-accelerated backend).
+
+## 1. Unconstrained Ordination
+
+We use the classic `dune` meadow vegetation dataset:
+
+```{r dune-data}
+data(dune)
+data(dune.env)
+```
+
+### Non-metric Multidimensional Scaling (NMDS)
+
+`metaMDS()` performs NMDS with random starts, data transformation, and species
+scores added via weighted averaging:
+
+```{r nmds}
+set.seed(42)
+ord_nmds <- metaMDS(dune, k = 2, trace = 0)
+ord_nmds
+glance(ord_nmds)
+plot(ord_nmds, type = "t")
+```
+
+### Correspondence Analysis (CA) and Detrended CA (DCA)
+
+```{r ca-dca}
+ord_ca <- cca(dune)
+vrs_eigenvals(ord_ca) |> head(6)
+
+ord_dca <- decorana(dune)
+glance(ord_dca)
+```
+
+## 2. Fitting Environmental Variables
+
+`envfit()` fits environmental vectors and factors onto an ordination and
+assesses significance by permutation:
+
+```{r envfit}
+set.seed(42)
+ef <- envfit(ord_nmds ~ A1 + Moisture + Management, data = dune.env, permutations = 199)
+tidy(ef)
+plot(ord_nmds, display = "sites")
+plot(ef, p.max = 0.05)
+```
+
+## 3. Constrained Ordination
+
+### Redundancy Analysis (RDA) and Canonical Correspondence Analysis (CCA)
+
+```{r rda-cca}
+ord_rda <- rda(dune ~ A1 + Moisture + Management, data = dune.env)
+glance(ord_rda)
+vrs_eigenvals(ord_rda) |> head(6)
+
+ord_cca <- cca(dune ~ A1 + Moisture + Management, data = dune.env)
+glance(ord_cca)
+```
+
+### Distance-based RDA (`capscale` / `dbrda`)
+
+```{r dbrda}
+ord_dbrda <- capscale(dune ~ A1 + Moisture + Management,
+                      data = dune.env, distance = "bray")
+glance(ord_dbrda)
+```
+
+## 4. Permutation Tests
+
+```{r anova}
+set.seed(42)
+anova(ord_cca, permutations = 199)
+anova(ord_cca, by = "term", permutations = 199)
+```
+
+## 5. Tidy Integration
+
+With `veganrs`, ordination scores can be extracted straight into tibbles for
+downstream pipelines:
+
+```{r tidy-scores}
+augment(ord_rda, data = dune.env, choices = 1:2) |> head()
+```

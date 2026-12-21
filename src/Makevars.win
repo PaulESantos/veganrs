@@ -1,0 +1,16 @@
+# Build Rust static library and link with thin C-ABI shims on Windows (zero Fortran sources).
+LIBDIR = rust/target/release
+STATLIB = $(LIBDIR)/libvegan_rs.a
+
+PKG_LIBS = -L$(LIBDIR) -lvegan_rs -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll $(LAPACK_LIBS) $(BLAS_LIBS) $(FLIBS)
+
+all: $(SHLIB)
+
+$(SHLIB): $(STATLIB)
+
+$(STATLIB):
+	rustc --version
+	cargo build --release --lib --offline --manifest-path rust/Cargo.toml
+
+clean:
+	rm -Rf $(SHLIB) $(STATLIB) $(OBJECTS) rust/target

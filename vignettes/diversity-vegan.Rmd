@@ -1,0 +1,94 @@
+---
+title: "Diversity analysis in vegan"
+author: "Jari Oksanen (adapted for veganrs)"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Diversity analysis in vegan}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 4.5
+)
+library(veganrs)
+```
+
+This document is an HTML R Markdown adaptation of *Vegan: ecological diversity*,
+updated for **`veganrs`** (tidy `vrs_*` helpers and Rust-accelerated kernels).
+
+## 1. Diversity Indices
+
+`diversity()` computes Shannon, Simpson, and inverse Simpson indices, while
+`vrs_diversity()` returns the same results as a tidy `tibble`:
+
+```{r diversity}
+data(BCI)
+data(dune)
+data(dune.env)
+
+H <- diversity(BCI)
+simp <- diversity(BCI, "simpson")
+inv <- diversity(BCI, "invsimpson")
+
+dune |>
+  vrs_diversity(index = "shannon") |>
+  head()
+```
+
+## 2. Species Richness and Rarefaction
+
+```{r rarefaction}
+S <- specnumber(BCI)
+raremax <- min(rowSums(BCI))
+Srare <- rarefy(BCI, raremax)
+head(data.frame(richness = S, rarefied = Srare))
+
+# Random rarefaction (Rust backend: rs_do_rrarefy)
+set.seed(42)
+rr <- rrarefy(BCI[1:5, ], sample = raremax)
+rowSums(rr)
+```
+
+Tidy richness summary:
+
+```{r tidy-richness}
+dune |>
+  vrs_specnumber() |>
+  head()
+```
+
+## 3. Rényi and Tsallis Diversity Profiles
+
+```{r renyi}
+k <- sample(nrow(BCI), 6)
+R <- renyi(BCI[k, ])
+plot(R)
+```
+
+## 4. Beta Diversity
+
+Using the Rust-accelerated `vegdist()` / `vrs_dist()` backend and
+`betadisper()`:
+
+```{r beta}
+d_bray <- dune |>
+  vrs_dist(method = "bray")
+
+bd <- betadisper(d_bray, dune.env$Management)
+anova(bd)
+```
+
+## 5. Species Accumulation and Pool Estimators
+
+```{r specaccum}
+sac <- specaccum(BCI, method = "random", permutations = 50)
+plot(sac, ci.type = "poly", lwd = 2, ci.lty = 0, ci.col = "lightblue")
+
+sp <- specpool(dune, dune.env$Management)
+tibble::as_tibble(sp, rownames = "pool")
+```
