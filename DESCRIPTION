@@ -65,8 +65,8 @@ Description: Tidyverse-compatible ordination methods, diversity analysis, and
   vegan 2.8-0 by Jari Oksanen and contributors.
 License: GPL-2
 Encoding: UTF-8
-BugReports: https://github.com/vegandevs/vegan/issues
-URL: https://vegandevs.github.io/vegan/, https://github.com/vegandevs/vegan, https://paulesantos.github.io/veganrs/
+BugReports: https://github.com/PaulESantos/veganrs/issues
+URL: https://paulesantos.github.io/veganrs/, https://github.com/PaulESantos/veganrs, https://github.com/vegandevs/vegan
 Config/roxygen2/version: 8.1.1
 Roxygen: list(roclets = c("rd"))
 Config/testthat/edition: 3

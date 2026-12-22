@@ -1,6 +1,7 @@
 LICENSE
 ^README\.Rmd$
 ^README\.md$
+^cran-comments\.md$
 ^\.travis\.yml$
 ^travis-tool\.sh
 ^appveyor\.yml$

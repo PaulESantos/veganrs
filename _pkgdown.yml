@@ -1,4 +1,224 @@
 url: https://paulesantos.github.io/veganrs/
+lang: en
+
+home:
+  title: "veganrs: Tidy & Rust-Accelerated Community Ecology"
+  description: >
+    Tidyverse-compatible ordination, diversity analysis, and community ecology
+    methods accelerated with a zero-dependency Rust backend. Derived from vegan
+    (GPL-2).
+
 template:
   bootstrap: 5
+  bootswatch: flatly
+  bslib:
+    primary: "#2C6E49"
+    secondary: "#B7410E"
+    code_bg: "#F6F8FA"
 
+deploy:
+  install_metadata: true
+
+development:
+  mode: auto
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+  components:
+    articles:
+      text: Articles
+      menu:
+        - text: "Getting Started: Tidy Workflow"
+          href: articles/veganrs-tidy-workflow.html
+        - text: "Advanced Ordination & PERMANOVA"
+          href: articles/veganrs-advanced-ordination.html
+        - text: "Benchmark: vegan vs veganrs (Rust)"
+          href: articles/veganrs-benchmark.html
+        - text: "---"
+        - text: "Design decisions & Rust backend"
+          href: articles/decision-vegan.html
+        - text: "Diversity analysis"
+          href: articles/diversity-vegan.html
+        - text: "Introduction to ordination"
+          href: articles/intro-vegan.html
+        - text: "Partition of Variation"
+          href: articles/partitioning.html
+        - text: "Classic vegan FAQ"
+          href: articles/FAQ-vegan.html
+
+reference:
+  - title: "Tidy API & Backend (vrs_*)"
+    desc: >
+      Pipe-friendly, tibble-returning helpers and zero-conflict `vrs_*` API
+      wrappers backed by the `vegan_rs` Rust static library.
+    contents:
+      - vrs_backend
+      - vrs_dist
+      - vrs_tidy_dist
+      - vrs_diversity
+      - vrs_specnumber
+      - vrs_scores
+      - vrs_eigenvals
+      - vrs_api
+
+  - title: "Tidy Model Methods (generics)"
+    desc: >
+      `broom`-style `tidy()`, `glance()`, and `augment()` S3 methods for
+      `vrs_*` ordination and hypothesis-testing objects.
+    contents:
+      - reexports
+
+  - title: "Dissimilarity & Graphs (Rust-accelerated)"
+    desc: >
+      Core dissimilarity and graph traversal routines backed by the `vegan_rs`
+      Rust static library.
+    contents:
+      - vegdist
+      - avgdist
+      - designdist
+      - stepacross
+      - distconnected
+      - spantree
+      - raupcrick
+
+  - title: "Ordination"
+    desc: >
+      Unconstrained and constrained ordination methods for community matrices.
+    contents:
+      - cca
+      - dbrda
+      - decorana
+      - metaMDS
+      - monoMDS
+      - envfit
+      - varpart
+      - scores
+      - eigenvals
+
+  - title: "Hypothesis Testing & Permutations"
+    desc: >
+      Multivariate group tests and permutation-based inference.
+    contents:
+      - adonis
+      - anosim
+      - betadisper
+      - mantel
+      - mantel.correlog
+      - mrpp
+      - anova.cca
+      - procrustes
+      - permustats
+
+  - title: "Diversity & Richness"
+    desc: >
+      Alpha, beta, and gamma diversity indices and species accumulation tools.
+    contents:
+      - diversity
+      - rarefy
+      - specpool
+      - specaccum
+      - renyi
+      - tsallis
+      - fisherfit
+      - betadiver
+
+  - title: "Standardization & Data"
+    desc: >
+      Transformations, standardizations, and built-in community datasets.
+    contents:
+      - decostand
+      - wascores
+      - starts_with("dune")
+      - starts_with("vare")
+      - starts_with("BCI")
+
+  - title: "Additional Community Ecology Topics"
+    desc: >
+      Additional inherited `vegan` documentation topics (accessible in
+      `veganrs` via their `vrs_*` prefixed wrappers).
+    contents:
+      - add1.cca
+      - adipart
+      - beals
+      - bgdispersal
+      - bioenv
+      - biplot.rda
+      - cascadeKM
+      - cca.object
+      - CCorA
+      - clamtest
+      - commsim
+      - contribdiv
+      - deviance.cca
+      - dispindmorisita
+      - dispweight
+      - eventstar
+      - goodness.cca
+      - goodness.monoMDS
+      - indpower
+      - influence.cca
+      - isomap
+      - kendall.global
+      - linestack
+      - make.cepnames
+      - MDSaddpoints
+      - MDSrotate
+      - mite
+      - MOStest
+      - mso
+      - multipart
+      - nestedtemp
+      - nobs.cca
+      - norwegianShelf
+      - nullmodel
+      - oecosimu
+      - optspace
+      - ordiarrows
+      - ordiArrowTextXY
+      - ordihull
+      - ordilabel
+      - ordiplot
+      - ordipointlabel
+      - ordistep
+      - ordisurf
+      - orditorp
+      - pcnm
+      - permat
+      - permutations
+      - permutest.betadisper
+      - plot.cca
+      - prc
+      - predict.cca
+      - pyrifos
+      - radfit
+      - rankindex
+      - read.cep
+      - reorder.hclust
+      - RsquareAdj
+      - screeplot.cca
+      - simper
+      - simulate.rda
+      - sipoo
+      - sppscores
+      - SSarrhenius
+      - stressplot.wcmdscale
+      - taxondive
+      - tolerance
+      - treedive
+      - vegan-deprecated
+      - vegan-internal
+      - vegan-package
+      - vegemite
+      - wcmdscale
+
+figures:
+  dev: ragg::agg_png
+  dpi: 96
+  dev.args: []
+  fig.ext: png
+  fig.width: 7.2916667
+  fig.height: ~
+  fig.retina: 2
+  fig.asp: 0.618
