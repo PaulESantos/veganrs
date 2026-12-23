@@ -1551,3 +1551,44 @@
     .vrs_wrap(res)
 }
 
+
+# ---- Additional base/stats external S3 methods isolated on vrs_* classes ----
+
+`c.vrs_permustats` <- function(...) {
+    args <- lapply(list(...), .vrs_unwrap)
+    .vrs_wrap(do.call(`c.permustats`, args))
+}
+
+`density.vrs_permustats` <- function(x, ...) {
+    cl <- match.call(); cl[[2L]] <- .vrs_unwrap(x); cl[[1L]] <- `density.permustats`
+    .vrs_wrap(eval(cl, envir = parent.frame()))
+}
+
+`logLik.vrs_fitspecaccum` <- function(object, ...) {
+    cl <- match.call(); cl[[2L]] <- .vrs_unwrap(object); cl[[1L]] <- `logLik.fitspecaccum`
+    .vrs_wrap(eval(cl, envir = parent.frame()))
+}
+
+`logLik.vrs_radfit` <- function(object, ...) {
+    cl <- match.call(); cl[[2L]] <- .vrs_unwrap(object); cl[[1L]] <- `logLik.radfit`
+    .vrs_wrap(eval(cl, envir = parent.frame()))
+}
+
+`logLik.vrs_radfit.frame` <- function(object, ...) {
+    cl <- match.call(); cl[[2L]] <- .vrs_unwrap(object); cl[[1L]] <- `logLik.radfit.frame`
+    .vrs_wrap(eval(cl, envir = parent.frame()))
+}
+
+`names<-.vrs_envfit` <- function(x, value) {
+    .vrs_wrap(`names<-.envfit`(.vrs_unwrap(x), value))
+}
+
+`qqnorm.vrs_permustats` <- function(y, ...) {
+    cl <- match.call(); cl[[2L]] <- .vrs_unwrap(y); cl[[1L]] <- `qqnorm.permustats`
+    invisible(.vrs_wrap(eval(cl, envir = parent.frame())))
+}
+
+`SSD.vrs_cca` <- function(object, ...) {
+    cl <- match.call(); cl[[2L]] <- .vrs_unwrap(object); cl[[1L]] <- `SSD.cca`
+    .vrs_wrap(eval(cl, envir = parent.frame()))
+}
