@@ -21,3 +21,5 @@ src/*.so
 .httr-oauth
 .quarto
 docs
+"src/rust/target/" 
+"src/*.dll" 
