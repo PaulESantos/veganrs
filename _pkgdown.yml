@@ -31,6 +31,8 @@ navbar:
       menu:
       - text: 'Getting Started: Tidy Workflow'
         href: articles/veganrs-tidy-workflow.html
+      - text: 'Community Ecology Tutorial (ggplot2)'
+        href: articles/veganrs-tutorial.html
       - text: Advanced Ordination & PERMANOVA
         href: articles/veganrs-advanced-ordination.html
       - text: 'Benchmark: vegan vs veganrs (Rust)'

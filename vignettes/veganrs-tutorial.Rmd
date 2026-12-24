@@ -1,0 +1,451 @@
+---
+title: "Community Ecology Tutorial with veganrs and ggplot2"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Community Ecology Tutorial with veganrs and ggplot2}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+has_pkgs <- requireNamespace("veganrs", quietly = TRUE) &&
+  requireNamespace("ggplot2", quietly = TRUE)
+
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  out.width = "100%",
+  eval = has_pkgs
+)
+```
+
+## Introduction
+
+This vignette adapts the introductory community ecology tutorial
+[*A tutorial in VEGAN*](https://peat-clark.github.io/BIO381/veganTutorial.html)
+by Peter Clark to **`veganrs`**. Every analysis uses the zero-conflict
+**`vrs_*`** API backed by the Rust engine, and every visualization is built
+with **`ggplot2`**.
+
+We cover four core workflows:
+
+1. **Diversity indices** (Simpson and Shannon).
+2. **Pairwise dissimilarity** (Bray-Curtis and Gower).
+3. **Rarefaction** and rarefaction curves.
+4. **Non-metric Multidimensional Scaling (NMDS)** with group hulls, spider
+   plots, and continuous gradient contours.
+
+```{r libs}
+library(veganrs)
+library(ggplot2)
+
+theme_vrs <- function(base_size = 11) {
+  theme_minimal(base_size = base_size) +
+    theme(
+      plot.title.position = "plot",
+      plot.margin = margin(10, 18, 10, 10)
+    )
+}
+
+vrs_backend()
+```
+
+## 1. Datasets
+
+We start with the built-in `dune` meadow vegetation dataset (30 species
+recorded across 20 sites):
+
+```{r data}
+data(dune, package = "veganrs")
+str(dune[, 1:8])
+```
+
+## 2. Diversity Analysis
+
+`vrs_diversity()` returns a tidy `tibble` with columns `site`, `index`, and
+`value`. Here we compute Simpson's index ($1 - D$, bounded between 0 and 1,
+where values closer to 1 indicate higher diversity) and Shannon's index ($H'$,
+typically ranging from 1.5 to 3.4):
+
+```{r diversity}
+simpson <- dune |>
+  vrs_diversity(index = "simpson")
+
+shannon <- dune |>
+  vrs_diversity(index = "shannon")
+
+head(simpson)
+head(shannon)
+```
+
+Comparing both distributions side by side with `ggplot2`:
+
+```{r plot-diversity, fig.height = 3.8}
+div_all <- rbind(simpson, shannon)
+div_all$index <- factor(
+  div_all$index,
+  levels = c("simpson", "shannon"),
+  labels = c("Simpson (1 - D)", "Shannon (H')")
+)
+
+ggplot(div_all, aes(x = value, fill = index)) +
+  geom_histogram(bins = 8, colour = "white", show.legend = FALSE) +
+  facet_wrap(~ index, scales = "free_x") +
+  scale_fill_manual(values = c("Simpson (1 - D)" = "#2C6E49", "Shannon (H')" = "#B7410E")) +
+  theme_vrs() +
+  labs(
+    title = "Alpha Diversity Distributions Across dune Meadow Sites",
+    subtitle = "Computed with vrs_diversity()",
+    x = "Index value",
+    y = "Number of sites"
+  )
+```
+
+## 3. Dissimilarity Analysis
+
+`vrs_dist()` calls the Rust-accelerated `vegdist` kernel. Setting
+`as_tibble = TRUE` returns a long `tibble` (`item1`, `item2`, `distance`)
+ready for `ggplot2`. Both Bray-Curtis and Gower indices range from 0 (identical
+composition) to 1 (maximally dissimilar):
+
+```{r dist}
+bray_tbl <- dune |>
+  vrs_dist(method = "bray", as_tibble = TRUE)
+bray_tbl$method <- "Bray-Curtis"
+
+gower_tbl <- dune |>
+  vrs_dist(method = "gower", as_tibble = TRUE)
+gower_tbl$method <- "Gower"
+
+head(bray_tbl)
+```
+
+```{r plot-dist, fig.height = 3.8}
+dist_all <- rbind(bray_tbl, gower_tbl)
+
+ggplot(dist_all, aes(x = distance, fill = method)) +
+  geom_histogram(bins = 15, colour = "white", show.legend = FALSE) +
+  facet_wrap(~ method) +
+  scale_fill_manual(values = c("Bray-Curtis" = "#2C6E49", "Gower" = "#3D5A80")) +
+  scale_x_continuous(limits = c(0, 1)) +
+  theme_vrs() +
+  labs(
+    title = "Pairwise Dissimilarity Distributions (dune)",
+    subtitle = "Rust-accelerated Bray-Curtis and Gower indices via vrs_dist()",
+    x = "Dissimilarity",
+    y = "Number of site pairs"
+  )
+```
+
+## 4. Rarefaction
+
+Because larger samples tend to record more species, rarefaction estimates the
+expected species richness for a standardized number of individuals (usually the
+smallest sample total across sites):
+
+```{r rarefaction}
+sp_abund <- rowSums(dune)
+sp_abund
+
+raremin <- min(sp_abund)
+raremin
+
+s_rare <- suppressWarnings(vrs_rarefy(dune, sample = raremin))
+rare_tbl <- tibble::tibble(
+  site = rownames(dune),
+  individuals = as.integer(sp_abund),
+  observed_richness = vrs_specnumber(dune)$richness,
+  rarefied_richness = as.numeric(s_rare)
+)
+
+head(rare_tbl)
+```
+
+Rarefaction curves constructed directly in `ggplot2` from `vrs_rarefy()`:
+
+```{r plot-rarecurve, fig.height = 4.6}
+curve_df <- do.call(rbind, lapply(seq_len(nrow(dune)), function(i) {
+  n_max <- sp_abund[i]
+  steps <- sort(unique(c(seq(1L, n_max, by = 2L), n_max)))
+  exp_sp <- vapply(
+    steps,
+    function(k) as.numeric(suppressWarnings(vrs_rarefy(dune[i, , drop = FALSE], sample = k))),
+    numeric(1)
+  )
+  data.frame(
+    site = rownames(dune)[i],
+    sample_size = steps,
+    expected_species = exp_sp
+  )
+}))
+
+ggplot(curve_df, aes(x = sample_size, y = expected_species, group = site)) +
+  geom_line(colour = "#2C6E49", alpha = 0.65, linewidth = 0.7) +
+  geom_point(
+    data = rare_tbl,
+    aes(x = individuals, y = observed_richness),
+    inherit.aes = FALSE,
+    colour = "#1D3557",
+    size = 1.8
+  ) +
+  geom_vline(xintercept = raremin, linetype = "dashed", colour = "#B7410E") +
+  annotate(
+    "text",
+    x = raremin + 1,
+    y = max(rare_tbl$observed_richness) - 0.3,
+    label = paste0("raremin = ", raremin),
+    hjust = 0,
+    colour = "#B7410E",
+    size = 3.3
+  ) +
+  theme_vrs() +
+  labs(
+    title = "Rarefaction Curves for dune Meadow Sites",
+    subtitle = "Expected species richness standardized across sampling effort",
+    x = "Sample size (individuals)",
+    y = "Expected species richness"
+  )
+```
+
+## 5. Non-Metric Multidimensional Scaling (NMDS)
+
+NMDS collapses multivariate community composition into a few dimensions using
+rank orders of dissimilarities. Following the original tutorial, we generate a
+synthetic 10-site by 30-species community matrix:
+
+```{r nmds}
+set.seed(2)
+community_matrix <- matrix(
+  sample(1:100, 300, replace = TRUE),
+  nrow = 10,
+  dimnames = list(paste0("community", 1:10), paste0("sp", 1:30))
+)
+
+head(community_matrix[, 1:8])
+
+example_nmds <- vrs_metaMDS(community_matrix, k = 2, trace = 0)
+glance(example_nmds)
+```
+
+A common rule of thumb for 2-D NMDS stress:
+
+- `< 0.05`: excellent representation
+- `< 0.10`: great representation
+- `< 0.20`: good / usable representation
+- `> 0.30`: poor representation (consider increasing `k`)
+
+### Tidy Site and Species Scores
+
+```{r nmds-scores}
+sites_df <- vrs_scores(example_nmds, display = "sites", choices = 1:2)
+species_df <- vrs_scores(example_nmds, display = "species", choices = 1:2)
+
+sites_df$treatment <- factor(rep(c("Treatment1", "Treatment2"), each = 5))
+
+head(sites_df)
+```
+
+### NMDS Biplot (Sites and Species)
+
+```{r plot-nmds-biplot, fig.height = 4.6}
+ggplot() +
+  geom_text(
+    data = species_df,
+    aes(x = NMDS1, y = NMDS2, label = label),
+    colour = "#B7410E",
+    alpha = 0.75,
+    size = 3
+  ) +
+  geom_point(
+    data = sites_df,
+    aes(x = NMDS1, y = NMDS2),
+    colour = "#1D3557",
+    size = 2.6
+  ) +
+  geom_text(
+    data = sites_df,
+    aes(x = NMDS1, y = NMDS2, label = label),
+    colour = "#1D3557",
+    fontface = "bold",
+    vjust = -0.9,
+    size = 3.2
+  ) +
+  coord_equal() +
+  theme_vrs() +
+  labs(
+    title = "NMDS Ordination of Synthetic Communities",
+    subtitle = sprintf("2-D Bray-Curtis solution via vrs_metaMDS() (stress = %.3f)", example_nmds$stress),
+    x = "NMDS1",
+    y = "NMDS2"
+  )
+```
+
+### Convex Hulls by Treatment
+
+Convex hulls replace `ordihull()` cleanly in `ggplot2` using base R's
+`grDevices::chull()`:
+
+```{r plot-nmds-hulls, fig.height = 4.6}
+hulls_df <- do.call(rbind, lapply(split(sites_df, sites_df$treatment), function(df) {
+  df[grDevices::chull(df$NMDS1, df$NMDS2), ]
+}))
+
+ggplot() +
+  geom_polygon(
+    data = hulls_df,
+    aes(x = NMDS1, y = NMDS2, fill = treatment, group = treatment),
+    alpha = 0.25,
+    colour = "grey40",
+    linewidth = 0.5
+  ) +
+  geom_text(
+    data = species_df,
+    aes(x = NMDS1, y = NMDS2, label = label),
+    colour = "#B7410E",
+    alpha = 0.6,
+    size = 2.8
+  ) +
+  geom_point(
+    data = sites_df,
+    aes(x = NMDS1, y = NMDS2, colour = treatment),
+    size = 3
+  ) +
+  geom_text(
+    data = sites_df,
+    aes(x = NMDS1, y = NMDS2, label = label, colour = treatment),
+    vjust = -0.9,
+    size = 3,
+    show.legend = FALSE
+  ) +
+  scale_fill_manual(values = c("Treatment1" = "#2C6E49", "Treatment2" = "#3D5A80")) +
+  scale_colour_manual(values = c("Treatment1" = "#2C6E49", "Treatment2" = "#3D5A80")) +
+  coord_equal() +
+  theme_vrs() +
+  theme(legend.position = "top") +
+  labs(
+    title = "NMDS with Convex Hulls by Treatment",
+    subtitle = "ggplot2 equivalent of ordihull()",
+    x = "NMDS1",
+    y = "NMDS2",
+    fill = "Treatment",
+    colour = "Treatment"
+  )
+```
+
+### Spider Plot (Sites Connected to Group Centroids)
+
+A spider plot replaces `ordispider()`, connecting each community to the
+centroid of its treatment group:
+
+```{r plot-nmds-spider, fig.height = 4.6}
+centroids_df <- aggregate(cbind(NMDS1, NMDS2) ~ treatment, data = sites_df, FUN = mean)
+spider_df <- merge(sites_df, centroids_df, by = "treatment", suffixes = c("", "_cent"))
+
+ggplot() +
+  geom_segment(
+    data = spider_df,
+    aes(x = NMDS1_cent, y = NMDS2_cent, xend = NMDS1, yend = NMDS2, colour = treatment),
+    linewidth = 0.7,
+    alpha = 0.85
+  ) +
+  geom_point(
+    data = centroids_df,
+    aes(x = NMDS1, y = NMDS2, colour = treatment),
+    shape = 18,
+    size = 4
+  ) +
+  geom_point(
+    data = sites_df,
+    aes(x = NMDS1, y = NMDS2, colour = treatment),
+    size = 2.8
+  ) +
+  geom_text(
+    data = sites_df,
+    aes(x = NMDS1, y = NMDS2, label = label, colour = treatment),
+    vjust = -0.9,
+    size = 3,
+    show.legend = FALSE
+  ) +
+  scale_colour_manual(values = c("Treatment1" = "#2C6E49", "Treatment2" = "#3D5A80")) +
+  coord_equal() +
+  theme_vrs() +
+  theme(legend.position = "top") +
+  labs(
+    title = "NMDS Spider Plot by Treatment",
+    subtitle = "ggplot2 equivalent of ordispider() with group centroids",
+    x = "NMDS1",
+    y = "NMDS2",
+    colour = "Treatment"
+  )
+```
+
+### Continuous Gradient Contour Surface
+
+For continuous environmental variables (such as elevation), a smooth thin-plate
+spline surface can be fitted with `mgcv::gam()`—the same engine used inside
+`ordisurf()`—and rendered directly with `geom_contour()` in `ggplot2`:
+
+```{r plot-nmds-surface, fig.height = 4.6, eval = has_pkgs && requireNamespace("mgcv", quietly = TRUE)}
+set.seed(42)
+sites_df$elevation <- stats::runif(nrow(sites_df), min = 0.5, max = 1.5)
+
+gam_fit <- mgcv::gam(elevation ~ s(NMDS1, NMDS2, k = 6), data = sites_df)
+
+pad_x <- diff(range(sites_df$NMDS1)) * 0.15
+pad_y <- diff(range(sites_df$NMDS2)) * 0.15
+grid <- expand.grid(
+  NMDS1 = seq(min(sites_df$NMDS1) - pad_x, max(sites_df$NMDS1) + pad_x, length.out = 60),
+  NMDS2 = seq(min(sites_df$NMDS2) - pad_y, max(sites_df$NMDS2) + pad_y, length.out = 60)
+)
+grid$elevation <- as.numeric(stats::predict(gam_fit, newdata = grid))
+
+ggplot() +
+  geom_contour_filled(
+    data = grid,
+    aes(x = NMDS1, y = NMDS2, z = elevation),
+    alpha = 0.45,
+    bins = 8
+  ) +
+  geom_contour(
+    data = grid,
+    aes(x = NMDS1, y = NMDS2, z = elevation),
+    colour = "#2C6E49",
+    linewidth = 0.45,
+    bins = 8
+  ) +
+  geom_text(
+    data = species_df,
+    aes(x = NMDS1, y = NMDS2, label = label),
+    colour = "grey25",
+    size = 2.8
+  ) +
+  geom_point(
+    data = sites_df,
+    aes(x = NMDS1, y = NMDS2),
+    colour = "black",
+    size = 2.6
+  ) +
+  geom_text(
+    data = sites_df,
+    aes(x = NMDS1, y = NMDS2, label = label),
+    vjust = -0.9,
+    size = 3
+  ) +
+  coord_equal() +
+  theme_vrs() +
+  labs(
+    title = "NMDS with Smooth Elevation Contour Surface",
+    subtitle = "ggplot2 + mgcv::gam() equivalent of ordisurf()",
+    x = "NMDS1",
+    y = "NMDS2",
+    fill = "Elevation"
+  )
+```
+
+## References
+
+- Clark, P. (2017). *A tutorial in VEGAN*. BIO381, University of Vermont:
+  <https://peat-clark.github.io/BIO381/veganTutorial.html>
+- Oksanen, J. et al. *vegan: Community Ecology Package*.
