@@ -1,0 +1,16 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  decision-vegan: decision-vegan.html
+  diversity-vegan: diversity-vegan.html
+  FAQ-vegan: FAQ-vegan.html
+  intro-vegan: intro-vegan.html
+  partitioning: partitioning.html
+  veganrs-advanced-ordination: veganrs-advanced-ordination.html
+  veganrs-benchmark: veganrs-benchmark.html
+  veganrs-tidy-workflow: veganrs-tidy-workflow.html
+last_built: 2026-12-24T03:16Z
+urls:
+  reference: https://paulesantos.github.io/veganrs/reference
+  article: https://paulesantos.github.io/veganrs/articles

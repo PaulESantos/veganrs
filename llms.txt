@@ -1,0 +1,868 @@
+# veganrs: Tidy & Rust-Accelerated Community Ecology
+
+**veganrs** is a Rust-backed implementation of the original
+[**vegan**](https://github.com/vegandevs/vegan) community ecology
+package. All performance-critical C and Fortran numerical kernels from
+classic `vegan` have been reimplemented in a zero-dependency Rust
+`staticlib` (`src/rust/vegan_rs`) exposed through a stable C-ABI. All
+exported functions and S3 classes use the `vrs_` prefix, so **veganrs**
+can be attached alongside CRAN `vegan` with **zero function masking and
+zero S3 method collisions**.
+
+In addition to the Rust backend, **veganrs** provides a
+tidyverse-friendly API:
+
+1.  **Rust-accelerated native backend**: replaces classic `vegan`
+    C/Fortran routines with a zero-dependency Rust static library
+    (`src/rust/vegan_rs`) linked via C-ABI.
+2.  **Tidyverse design principles**: pipe-friendly (`|>`) functions with
+    the `vrs_` prefix returning type-stable `tibble` outputs in
+    `snake_case`, plus
+    [`generics::tidy()`](https://generics.r-lib.org/reference/tidy.html),
+    [`generics::glance()`](https://generics.r-lib.org/reference/glance.html),
+    and
+    [`generics::augment()`](https://generics.r-lib.org/reference/augment.html)
+    S3 methods.
+
+## Native Backend Status
+
+| Kernel | Original Source | Status |
+|:---|:---|:---|
+| Dissimilarity indices (`vegdist`, `minterms`, `chaoterms`) | `src/vegdist.c` | **Rust** (`src/rust/src/vegdist.rs`) |
+| Factor goodness-of-fit & weighted centering | `src/goffactor.c` | **Rust** (`src/rust/src/goffactor.rs`) |
+| Point-in-polygon (`pnpoly`) | `src/pnpoly.c` | **Rust** (`src/rust/src/pnpoly.rs`) |
+| CEP sparse conversion (`data2hill`) | `src/data2hill.c` | **Rust** (`src/rust/src/data2hill.rs`) |
+| Graph traversal (`stepacross`, `stepabyss`, Dijkstra, Prim) | `src/stepacross.c` | **Rust** (`src/rust/src/stepacross.rs`) |
+| Permutation F-statistics, QR, SVD & eigen | `src/getF.c` | **Rust** (`src/rust/src/get_f.rs`) |
+| Null models / nestedness & rarefaction | `src/nestedness.c` | **Rust** (`src/rust/src/nestedness.rs`) |
+| `decorana` & `monoMDS` | `src/decorana.f`, `src/monoMDS.f` | **Rust** (`decorana.rs`, `monomds.rs`) |
+
+## Requirements
+
+- **R** `>= 4.1.0`
+- **Rust toolchain** (`rustc` and `cargo`) for compiling `src/rust`
+- **GNU make** (and Rtools on Windows)
+
+## Installing Rust
+
+Because `veganrs` compiles its native backend from `src/rust`, you need
+a working Rust toolchain (`rustc` and `cargo`) before installing the
+package:
+
+- **macOS / Linux**:
+
+  ``` sh
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+  ```
+
+- **Windows**: download and run `rustup-init.exe` from
+  <https://rustup.rs/>. (Rtools is also required to build R packages
+  from source.)
+
+After installation, restart your terminal (or R session) and verify both
+tools are available on your `PATH`:
+
+``` sh
+rustc --version
+cargo --version
+```
+
+## Installation
+
+Install directly from GitHub
+([`PaulESantos/veganrs`](https://github.com/PaulESantos/veganrs)):
+
+``` r
+
+# Using pak
+pak::pak("PaulESantos/veganrs")
+
+# Or using remotes
+remotes::install_github("PaulESantos/veganrs")
+
+# Or using devtools
+devtools::install_github("PaulESantos/veganrs")
+```
+
+## Quick Start
+
+``` r
+
+library(veganrs)
+#> Cargando paquete requerido: permute
+
+# Confirm active native backend
+vrs_backend()
+#> # A tibble: 1 × 4
+#>   package version native_backend                   fortran_retained
+#>   <chr>   <chr>   <chr>                            <chr>           
+#> 1 veganrs 0.1.0   rust (C-ABI staticlib: vegan_rs) none (100% Rust)
+
+data(dune, package = "veganrs")
+data(dune.env, package = "veganrs")
+
+# Pipe-friendly diversity & richness (tibble output)
+dune |>
+  vrs_diversity(index = "shannon")
+#> # A tibble: 20 × 3
+#>    site  index   value
+#>    <chr> <chr>   <dbl>
+#>  1 1     shannon  1.44
+#>  2 2     shannon  2.25
+#>  3 3     shannon  2.19
+#>  4 4     shannon  2.43
+#>  5 5     shannon  2.54
+#>  6 6     shannon  2.35
+#>  7 7     shannon  2.47
+#>  8 8     shannon  2.43
+#>  9 9     shannon  2.49
+#> 10 10    shannon  2.40
+#> 11 11    shannon  2.11
+#> 12 12    shannon  2.11
+#> 13 13    shannon  2.10
+#> 14 14    shannon  1.86
+#> 15 15    shannon  1.98
+#> 16 16    shannon  1.96
+#> 17 17    shannon  1.88
+#> 18 18    shannon  2.08
+#> 19 19    shannon  2.13
+#> 20 20    shannon  2.05
+
+dune |>
+  vrs_specnumber()
+#> # A tibble: 20 × 2
+#>    site  richness
+#>    <chr>    <int>
+#>  1 1            5
+#>  2 2           10
+#>  3 3           10
+#>  4 4           13
+#>  5 5           14
+#>  6 6           11
+#>  7 7           13
+#>  8 8           12
+#>  9 9           13
+#> 10 10          12
+#> 11 11           9
+#> 12 12           9
+#> 13 13          10
+#> 14 14           7
+#> 15 15           8
+#> 16 16           8
+#> 17 17           7
+#> 18 18           9
+#> 19 19           9
+#> 20 20           8
+
+# Rust-accelerated Bray-Curtis dissimilarities as a long tibble
+dune |>
+  vrs_dist(method = "bray", as_tibble = TRUE)
+#> # A tibble: 190 × 3
+#>    item1 item2 distance
+#>    <chr> <chr>    <dbl>
+#>  1 1     2        0.467
+#>  2 1     3        0.448
+#>  3 1     4        0.524
+#>  4 1     5        0.639
+#>  5 1     6        0.636
+#>  6 1     7        0.552
+#>  7 1     8        0.655
+#>  8 1     9        0.6  
+#>  9 1     10       0.574
+#> 10 1     11       0.56 
+#> # ℹ 180 more rows
+
+# Constrained ordination with tidy(), glance(), and augment()
+ord <- vrs_rda(dune ~ Management + Moisture, data = dune.env)
+glance(ord)
+#> # A tibble: 1 × 6
+#>   tot_inertia constrained_inertia unconstrained_inertia partial_inertia
+#>         <dbl>               <dbl>                 <dbl>           <dbl>
+#> 1        84.1                46.4                  37.7               0
+#> # ℹ 2 more variables: r_squared <dbl>, method <chr>
+vrs_eigenvals(ord)
+#> # A tibble: 19 × 4
+#>    axis  eigenvalue proportion cumulative
+#>    <chr>      <dbl>      <dbl>      <dbl>
+#>  1 RDA1      21.6      0.257        0.257
+#>  2 RDA2      14.1      0.167        0.424
+#>  3 RDA3       4.12     0.0490       0.473
+#>  4 RDA4       3.16     0.0376       0.511
+#>  5 RDA5       2.37     0.0282       0.539
+#>  6 RDA6       1.11     0.0132       0.552
+#>  7 PC1        8.24     0.0980       0.650
+#>  8 PC2        7.14     0.0849       0.735
+#>  9 PC3        5.35     0.0637       0.798
+#> 10 PC4        4.41     0.0524       0.851
+#> 11 PC5        3.14     0.0374       0.888
+#> 12 PC6        2.77     0.0329       0.921
+#> 13 PC7        1.88     0.0223       0.943
+#> 14 PC8        1.74     0.0207       0.964
+#> 15 PC9        0.952    0.0113       0.975
+#> 16 PC10       0.909    0.0108       0.986
+#> 17 PC11       0.627    0.00745      0.994
+#> 18 PC12       0.311    0.00369      0.997
+#> 19 PC13       0.227    0.00270      1
+augment(ord, data = dune.env, choices = 1:2)
+#> # A tibble: 20 × 8
+#>       A1 Moisture Management Use      Manure .label     RDA1   RDA2
+#>    <dbl> <ord>    <fct>      <ord>    <ord>  <chr>     <dbl>  <dbl>
+#>  1   2.8 1        SF         Haypastu 4      1       1.02     0.103
+#>  2   3.5 1        BF         Haypastu 2      2       1.68     0.935
+#>  3   4.3 2        SF         Haypastu 4      3       0.491    2.61 
+#>  4   4.2 2        SF         Haypastu 4      4      -0.00604  2.22 
+#>  5   6.3 1        HF         Hayfield 2      5       1.72    -0.203
+#>  6   4.3 1        HF         Haypastu 2      6       2.20    -0.747
+#>  7   2.8 1        HF         Pasture  3      7       1.97    -0.157
+#>  8   4.2 5        HF         Pasture  3      8      -0.857    1.24 
+#>  9   3.7 4        HF         Hayfield 1      9      -0.0589   1.80 
+#> 10   3.3 2        BF         Hayfield 1      10      2.05    -0.607
+#> 11   3.5 1        BF         Pasture  1      11      1.19    -1.32 
+#> 12   5.8 4        SF         Haypastu 2      12     -1.31     1.91 
+#> 13   6   5        SF         Haypastu 3      13     -0.988    2.40 
+#> 14   9.3 5        NM         Pasture  0      14     -1.61    -1.31 
+#> 15  11.5 5        NM         Haypastu 0      15     -1.88    -1.29 
+#> 16   5.7 5        SF         Pasture  3      16     -2.83     0.409
+#> 17   4   2        NM         Hayfield 0      17     -0.180   -1.89 
+#> 18   4.6 1        NM         Hayfield 0      18      0.345   -2.04 
+#> 19   3.7 5        NM         Hayfield 0      19     -0.594   -2.50 
+#> 20   3.5 5        NM         Hayfield 0      20     -2.35    -1.57
+```
+
+## Articles & Benchmarks
+
+- **Getting Started**: Tidy workflow with `vrs_*` helpers and `generics`
+  methods (`vignettes/veganrs-tidy-workflow.Rmd`)
+- **Advanced Ordination & PERMANOVA**: RDA, CCA, dbRDA, and restricted
+  permutations with
+  [`permute::how()`](https://gavinsimpson.github.io/permute/reference/how.html)
+  inspired by
+  [`gavinsimpson/esa-advanced-vegan`](https://github.com/gavinsimpson/esa-advanced-vegan)
+  (`vignettes/veganrs-advanced-ordination.Rmd`)
+- **Benchmark**: Expanded reproducible speed and numerical-equivalence
+  suite comparing classic `vegan` (C/Fortran) and `veganrs` (Rust)
+  across `vegdist`, graph traversal, rarefaction/diversity, permutation
+  tests, `decorana`, and `monoMDS` (`vignettes/veganrs-benchmark.Rmd`)
+
+## License & Attribution
+
+Licensed under **GPL-2**. Derived from **vegan** by Jari Oksanen, Gavin
+L. Simpson, and all original `vegan` contributors (see `DESCRIPTION`).
+
+# Package index
+
+## Tidy API & Backend (vrs\_\*)
+
+Pipe-friendly, tibble-returning helpers and zero-conflict `vrs_*` API
+wrappers backed by the `vegan_rs` Rust static library.
+
+- [`vrs_backend()`](https://paulesantos.github.io/veganrs/reference/vrs_backend.md)
+  : Report veganrs backend and version information
+
+- [`vrs_dist()`](https://paulesantos.github.io/veganrs/reference/vrs_dist.md)
+  : Tidy community dissimilarity table (veganrs)
+
+- [`vrs_tidy_dist()`](https://paulesantos.github.io/veganrs/reference/vrs_tidy_dist.md)
+  : Convert a dist object into a long tibble (veganrs)
+
+- [`vrs_diversity()`](https://paulesantos.github.io/veganrs/reference/vrs_diversity.md)
+  : Tidy diversity metrics (veganrs)
+
+- [`vrs_specnumber()`](https://paulesantos.github.io/veganrs/reference/vrs_specnumber.md)
+  : Tidy species richness (veganrs)
+
+- [`vrs_scores()`](https://paulesantos.github.io/veganrs/reference/vrs_scores.md)
+  : Tidy ordination scores (veganrs)
+
+- [`vrs_eigenvals()`](https://paulesantos.github.io/veganrs/reference/vrs_eigenvals.md)
+  : Tidy eigenvalues table (veganrs)
+
+- [`vrs_anova()`](https://paulesantos.github.io/veganrs/reference/vrs_api.md)
+  :
+
+  Prefixed zero-conflict API wrappers (`vrs_*`)
+
+## Tidy Model Methods (generics)
+
+`broom`-style
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+[`glance()`](https://generics.r-lib.org/reference/glance.html), and
+[`augment()`](https://generics.r-lib.org/reference/augment.html) S3
+methods for `vrs_*` ordination and hypothesis-testing objects.
+
+- [`reexports`](https://paulesantos.github.io/veganrs/reference/reexports.md)
+  [`tidy`](https://paulesantos.github.io/veganrs/reference/reexports.md)
+  [`glance`](https://paulesantos.github.io/veganrs/reference/reexports.md)
+  [`augment`](https://paulesantos.github.io/veganrs/reference/reexports.md)
+  : Objects exported from other packages
+
+## Dissimilarity & Graphs (Rust-accelerated)
+
+Core dissimilarity and graph traversal routines backed by the `vegan_rs`
+Rust static library.
+
+- [`vegdist()`](https://paulesantos.github.io/veganrs/reference/vegdist.md)
+  : Dissimilarity Indices for Community Ecologists
+- [`avgdist()`](https://paulesantos.github.io/veganrs/reference/avgdist.md)
+  : Averaged Subsampled Dissimilarity Matrices
+- [`designdist()`](https://paulesantos.github.io/veganrs/reference/designdist.md)
+  [`designdist2()`](https://paulesantos.github.io/veganrs/reference/designdist.md)
+  [`chaodist()`](https://paulesantos.github.io/veganrs/reference/designdist.md)
+  : Design your own Dissimilarities
+- [`stepacross()`](https://paulesantos.github.io/veganrs/reference/stepacross.md)
+  : Stepacross as Flexible Shortest Paths or Extended Dissimilarities
+- [`distconnected()`](https://paulesantos.github.io/veganrs/reference/distconnected.md)
+  [`no.shared()`](https://paulesantos.github.io/veganrs/reference/distconnected.md)
+  : Connectedness of Dissimilarities
+- [`spantree()`](https://paulesantos.github.io/veganrs/reference/spantree.md)
+  [`as.hclust(`*`<spantree>`*`)`](https://paulesantos.github.io/veganrs/reference/spantree.md)
+  [`cophenetic(`*`<spantree>`*`)`](https://paulesantos.github.io/veganrs/reference/spantree.md)
+  [`spandepth()`](https://paulesantos.github.io/veganrs/reference/spantree.md)
+  [`plot(`*`<spantree>`*`)`](https://paulesantos.github.io/veganrs/reference/spantree.md)
+  [`lines(`*`<spantree>`*`)`](https://paulesantos.github.io/veganrs/reference/spantree.md)
+  : Minimum Spanning Tree
+- [`raupcrick()`](https://paulesantos.github.io/veganrs/reference/raupcrick.md)
+  : Raup-Crick Dissimilarity with Unequal Sampling Densities of Species
+
+## Ordination
+
+Unconstrained and constrained ordination methods for community matrices.
+
+- [`cca()`](https://paulesantos.github.io/veganrs/reference/cca.md)
+  [`ca()`](https://paulesantos.github.io/veganrs/reference/cca.md)
+  [`rda()`](https://paulesantos.github.io/veganrs/reference/cca.md)
+  [`pca()`](https://paulesantos.github.io/veganrs/reference/cca.md) :
+  \[Partial\] \[Constrained\] Correspondence Analysis and Redundancy
+  Analysis
+- [`dbrda()`](https://paulesantos.github.io/veganrs/reference/dbrda.md)
+  [`capscale()`](https://paulesantos.github.io/veganrs/reference/dbrda.md)
+  [`pco()`](https://paulesantos.github.io/veganrs/reference/dbrda.md) :
+  Principal Coordinates Analysis and \[Partial\] Distance-based
+  Redundancy Analysis
+- [`decorana()`](https://paulesantos.github.io/veganrs/reference/decorana.md)
+  [`plot(`*`<decorana>`*`)`](https://paulesantos.github.io/veganrs/reference/decorana.md)
+  [`text(`*`<decorana>`*`)`](https://paulesantos.github.io/veganrs/reference/decorana.md)
+  [`points(`*`<decorana>`*`)`](https://paulesantos.github.io/veganrs/reference/decorana.md)
+  [`scores(`*`<decorana>`*`)`](https://paulesantos.github.io/veganrs/reference/decorana.md)
+  [`downweight()`](https://paulesantos.github.io/veganrs/reference/decorana.md)
+  : Detrended Correspondence Analysis and Basic Reciprocal Averaging
+- [`metaMDS()`](https://paulesantos.github.io/veganrs/reference/metaMDS.md)
+  [`plot(`*`<metaMDS>`*`)`](https://paulesantos.github.io/veganrs/reference/metaMDS.md)
+  [`points(`*`<metaMDS>`*`)`](https://paulesantos.github.io/veganrs/reference/metaMDS.md)
+  [`text(`*`<metaMDS>`*`)`](https://paulesantos.github.io/veganrs/reference/metaMDS.md)
+  [`scores(`*`<metaMDS>`*`)`](https://paulesantos.github.io/veganrs/reference/metaMDS.md)
+  [`metaMDSdist()`](https://paulesantos.github.io/veganrs/reference/metaMDS.md)
+  [`metaMDSiter()`](https://paulesantos.github.io/veganrs/reference/metaMDS.md)
+  [`initMDS()`](https://paulesantos.github.io/veganrs/reference/metaMDS.md)
+  [`postMDS()`](https://paulesantos.github.io/veganrs/reference/metaMDS.md)
+  [`metaMDSredist()`](https://paulesantos.github.io/veganrs/reference/metaMDS.md)
+  : Nonmetric Multidimensional Scaling with Stable Solution from Random
+  Starts, Axis Scaling and Species Scores
+- [`monoMDS()`](https://paulesantos.github.io/veganrs/reference/monoMDS.md)
+  [`scores(`*`<monoMDS>`*`)`](https://paulesantos.github.io/veganrs/reference/monoMDS.md)
+  [`plot(`*`<monoMDS>`*`)`](https://paulesantos.github.io/veganrs/reference/monoMDS.md)
+  [`points(`*`<monoMDS>`*`)`](https://paulesantos.github.io/veganrs/reference/monoMDS.md)
+  [`text(`*`<monoMDS>`*`)`](https://paulesantos.github.io/veganrs/reference/monoMDS.md)
+  : Global and Local Non-metric Multidimensional Scaling and Linear and
+  Hybrid Scaling
+- [`envfit()`](https://paulesantos.github.io/veganrs/reference/envfit.md)
+  [`plot(`*`<envfit>`*`)`](https://paulesantos.github.io/veganrs/reference/envfit.md)
+  [`scores(`*`<envfit>`*`)`](https://paulesantos.github.io/veganrs/reference/envfit.md)
+  [`` `names<-`( ``*`<envfit>`*`)`](https://paulesantos.github.io/veganrs/reference/envfit.md)
+  [`vectorfit()`](https://paulesantos.github.io/veganrs/reference/envfit.md)
+  [`factorfit()`](https://paulesantos.github.io/veganrs/reference/envfit.md)
+  : Fits an Environmental Vector or Factor onto an Ordination
+- [`varpart()`](https://paulesantos.github.io/veganrs/reference/varpart.md)
+  [`summary(`*`<varpart>`*`)`](https://paulesantos.github.io/veganrs/reference/varpart.md)
+  [`plot(`*`<varpart>`*`)`](https://paulesantos.github.io/veganrs/reference/varpart.md)
+  [`plot(`*`<varpart234>`*`)`](https://paulesantos.github.io/veganrs/reference/varpart.md)
+  [`showvarparts()`](https://paulesantos.github.io/veganrs/reference/varpart.md)
+  : Partition the Variation of Community Matrix by 2, 3, or 4
+  Explanatory Matrices
+- [`scores()`](https://paulesantos.github.io/veganrs/reference/scores.md)
+  : Get Species or Site Scores from an Ordination
+- [`eigenvals()`](https://paulesantos.github.io/veganrs/reference/eigenvals.md)
+  [`summary(`*`<eigenvals>`*`)`](https://paulesantos.github.io/veganrs/reference/eigenvals.md)
+  : Extract Eigenvalues from an Ordination Object
+
+## Hypothesis Testing & Permutations
+
+Multivariate group tests and permutation-based inference.
+
+- [`adonis2()`](https://paulesantos.github.io/veganrs/reference/adonis.md)
+  : Permutational Multivariate Analysis of Variance Using Distance
+  Matrices
+- [`anosim()`](https://paulesantos.github.io/veganrs/reference/anosim.md)
+  : Analysis of Similarities
+- [`betadisper()`](https://paulesantos.github.io/veganrs/reference/betadisper.md)
+  [`anova(`*`<betadisper>`*`)`](https://paulesantos.github.io/veganrs/reference/betadisper.md)
+  [`scores(`*`<betadisper>`*`)`](https://paulesantos.github.io/veganrs/reference/betadisper.md)
+  [`eigenvals(`*`<betadisper>`*`)`](https://paulesantos.github.io/veganrs/reference/betadisper.md)
+  [`plot(`*`<betadisper>`*`)`](https://paulesantos.github.io/veganrs/reference/betadisper.md)
+  [`boxplot(`*`<betadisper>`*`)`](https://paulesantos.github.io/veganrs/reference/betadisper.md)
+  [`TukeyHSD(`*`<betadisper>`*`)`](https://paulesantos.github.io/veganrs/reference/betadisper.md)
+  [`print(`*`<betadisper>`*`)`](https://paulesantos.github.io/veganrs/reference/betadisper.md)
+  [`betadistances()`](https://paulesantos.github.io/veganrs/reference/betadisper.md)
+  : Multivariate homogeneity of groups dispersions (variances)
+- [`mantel()`](https://paulesantos.github.io/veganrs/reference/mantel.md)
+  [`mantel.partial()`](https://paulesantos.github.io/veganrs/reference/mantel.md)
+  [`summary(`*`<mantel>`*`)`](https://paulesantos.github.io/veganrs/reference/mantel.md)
+  : Mantel and Partial Mantel Tests for Dissimilarity Matrices
+- [`mantel.correlog()`](https://paulesantos.github.io/veganrs/reference/mantel.correlog.md)
+  [`plot(`*`<mantel.correlog>`*`)`](https://paulesantos.github.io/veganrs/reference/mantel.correlog.md)
+  : Mantel Correlogram
+- [`mrpp()`](https://paulesantos.github.io/veganrs/reference/mrpp.md)
+  [`meandist()`](https://paulesantos.github.io/veganrs/reference/mrpp.md)
+  [`summary(`*`<mrpp>`*`)`](https://paulesantos.github.io/veganrs/reference/mrpp.md)
+  [`summary(`*`<meandist>`*`)`](https://paulesantos.github.io/veganrs/reference/mrpp.md)
+  [`plot(`*`<meandist>`*`)`](https://paulesantos.github.io/veganrs/reference/mrpp.md)
+  : Multi Response Permutation Procedure and Mean Dissimilarity Matrix
+- [`anova(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/anova.cca.md)
+  [`permutest()`](https://paulesantos.github.io/veganrs/reference/anova.cca.md)
+  : Permutation Test for Constrained Correspondence Analysis, Redundancy
+  Analysis and Constrained Analysis of Principal Coordinates
+- [`procrustes()`](https://paulesantos.github.io/veganrs/reference/procrustes.md)
+  [`summary(`*`<procrustes>`*`)`](https://paulesantos.github.io/veganrs/reference/procrustes.md)
+  [`plot(`*`<procrustes>`*`)`](https://paulesantos.github.io/veganrs/reference/procrustes.md)
+  [`points(`*`<procrustes>`*`)`](https://paulesantos.github.io/veganrs/reference/procrustes.md)
+  [`text(`*`<procrustes>`*`)`](https://paulesantos.github.io/veganrs/reference/procrustes.md)
+  [`lines(`*`<procrustes>`*`)`](https://paulesantos.github.io/veganrs/reference/procrustes.md)
+  [`residuals(`*`<procrustes>`*`)`](https://paulesantos.github.io/veganrs/reference/procrustes.md)
+  [`fitted(`*`<procrustes>`*`)`](https://paulesantos.github.io/veganrs/reference/procrustes.md)
+  [`predict(`*`<procrustes>`*`)`](https://paulesantos.github.io/veganrs/reference/procrustes.md)
+  [`protest()`](https://paulesantos.github.io/veganrs/reference/procrustes.md)
+  : Procrustes Rotation of Two Configurations and PROTEST
+- [`permustats()`](https://paulesantos.github.io/veganrs/reference/permustats.md)
+  [`summary(`*`<permustats>`*`)`](https://paulesantos.github.io/veganrs/reference/permustats.md)
+  [`density(`*`<permustats>`*`)`](https://paulesantos.github.io/veganrs/reference/permustats.md)
+  [`qqnorm(`*`<permustats>`*`)`](https://paulesantos.github.io/veganrs/reference/permustats.md)
+  [`boxplot(`*`<permustats>`*`)`](https://paulesantos.github.io/veganrs/reference/permustats.md)
+  [`pairs(`*`<permustats>`*`)`](https://paulesantos.github.io/veganrs/reference/permustats.md)
+  : Extract, Analyse and Display Permutation Results
+
+## Diversity & Richness
+
+Alpha, beta, and gamma diversity indices and species accumulation tools.
+
+- [`diversity()`](https://paulesantos.github.io/veganrs/reference/diversity.md)
+  [`simpson.unb()`](https://paulesantos.github.io/veganrs/reference/diversity.md)
+  [`fisher.alpha()`](https://paulesantos.github.io/veganrs/reference/diversity.md)
+  [`specnumber()`](https://paulesantos.github.io/veganrs/reference/diversity.md)
+  : Ecological Diversity Indices
+- [`rarefy()`](https://paulesantos.github.io/veganrs/reference/rarefy.md)
+  [`rrarefy()`](https://paulesantos.github.io/veganrs/reference/rarefy.md)
+  [`drarefy()`](https://paulesantos.github.io/veganrs/reference/rarefy.md)
+  [`rarecurve()`](https://paulesantos.github.io/veganrs/reference/rarefy.md)
+  [`rareslope()`](https://paulesantos.github.io/veganrs/reference/rarefy.md)
+  : Rarefaction Species Richness
+- [`specpool()`](https://paulesantos.github.io/veganrs/reference/specpool.md)
+  [`estimateR()`](https://paulesantos.github.io/veganrs/reference/specpool.md)
+  [`specpool2vect()`](https://paulesantos.github.io/veganrs/reference/specpool.md)
+  [`poolaccum()`](https://paulesantos.github.io/veganrs/reference/specpool.md)
+  [`estaccumR()`](https://paulesantos.github.io/veganrs/reference/specpool.md)
+  [`summary(`*`<poolaccum>`*`)`](https://paulesantos.github.io/veganrs/reference/specpool.md)
+  [`plot(`*`<poolaccum>`*`)`](https://paulesantos.github.io/veganrs/reference/specpool.md)
+  : Extrapolated Species Richness in a Species Pool
+- [`specaccum()`](https://paulesantos.github.io/veganrs/reference/specaccum.md)
+  [`plot(`*`<specaccum>`*`)`](https://paulesantos.github.io/veganrs/reference/specaccum.md)
+  [`boxplot(`*`<specaccum>`*`)`](https://paulesantos.github.io/veganrs/reference/specaccum.md)
+  [`fitspecaccum()`](https://paulesantos.github.io/veganrs/reference/specaccum.md)
+  [`plot(`*`<fitspecaccum>`*`)`](https://paulesantos.github.io/veganrs/reference/specaccum.md)
+  [`predict(`*`<specaccum>`*`)`](https://paulesantos.github.io/veganrs/reference/specaccum.md)
+  [`predict(`*`<fitspecaccum>`*`)`](https://paulesantos.github.io/veganrs/reference/specaccum.md)
+  [`specslope()`](https://paulesantos.github.io/veganrs/reference/specaccum.md)
+  : Species Accumulation Curves
+- [`renyi()`](https://paulesantos.github.io/veganrs/reference/renyi.md)
+  [`renyiaccum()`](https://paulesantos.github.io/veganrs/reference/renyi.md)
+  [`plot(`*`<renyi>`*`)`](https://paulesantos.github.io/veganrs/reference/renyi.md)
+  [`plot(`*`<renyiaccum>`*`)`](https://paulesantos.github.io/veganrs/reference/renyi.md)
+  [`lines(`*`<renyiaccum>`*`)`](https://paulesantos.github.io/veganrs/reference/renyi.md)
+  [`persp(`*`<renyiaccum>`*`)`](https://paulesantos.github.io/veganrs/reference/renyi.md)
+  : Renyi and Hill Diversities and Corresponding Accumulation Curves
+- [`tsallis()`](https://paulesantos.github.io/veganrs/reference/tsallis.md)
+  [`tsallisaccum()`](https://paulesantos.github.io/veganrs/reference/tsallis.md)
+  [`persp(`*`<tsallisaccum>`*`)`](https://paulesantos.github.io/veganrs/reference/tsallis.md)
+  : Tsallis Diversity and Corresponding Accumulation Curves
+- [`fisherfit()`](https://paulesantos.github.io/veganrs/reference/fisherfit.md)
+  [`prestonfit()`](https://paulesantos.github.io/veganrs/reference/fisherfit.md)
+  [`prestondistr()`](https://paulesantos.github.io/veganrs/reference/fisherfit.md)
+  [`plot(`*`<prestonfit>`*`)`](https://paulesantos.github.io/veganrs/reference/fisherfit.md)
+  [`lines(`*`<prestonfit>`*`)`](https://paulesantos.github.io/veganrs/reference/fisherfit.md)
+  [`veiledspec()`](https://paulesantos.github.io/veganrs/reference/fisherfit.md)
+  [`as.fisher()`](https://paulesantos.github.io/veganrs/reference/fisherfit.md)
+  [`plot(`*`<fisher>`*`)`](https://paulesantos.github.io/veganrs/reference/fisherfit.md)
+  [`as.preston()`](https://paulesantos.github.io/veganrs/reference/fisherfit.md)
+  [`plot(`*`<preston>`*`)`](https://paulesantos.github.io/veganrs/reference/fisherfit.md)
+  [`lines(`*`<preston>`*`)`](https://paulesantos.github.io/veganrs/reference/fisherfit.md)
+  : Fit Fisher's Logseries and Preston's Lognormal Model to Abundance
+  Data
+- [`betadiver()`](https://paulesantos.github.io/veganrs/reference/betadiver.md)
+  [`plot(`*`<betadiver>`*`)`](https://paulesantos.github.io/veganrs/reference/betadiver.md)
+  [`scores(`*`<betadiver>`*`)`](https://paulesantos.github.io/veganrs/reference/betadiver.md)
+  : Indices of beta Diversity
+
+## Standardization & Data
+
+Transformations, standardizations, and built-in community datasets.
+
+- [`decostand()`](https://paulesantos.github.io/veganrs/reference/decostand.md)
+  [`wisconsin()`](https://paulesantos.github.io/veganrs/reference/decostand.md)
+  [`decobackstand()`](https://paulesantos.github.io/veganrs/reference/decostand.md)
+  : Standardization Methods for Community Ecology
+- [`wascores()`](https://paulesantos.github.io/veganrs/reference/wascores.md)
+  [`eigengrad()`](https://paulesantos.github.io/veganrs/reference/wascores.md)
+  [`scores(`*`<wascores>`*`)`](https://paulesantos.github.io/veganrs/reference/wascores.md)
+  : Weighted Averages Scores for Species
+- [`dune`](https://paulesantos.github.io/veganrs/reference/dune.md)
+  [`dune.env`](https://paulesantos.github.io/veganrs/reference/dune.md)
+  : Vegetation and Environment in Dutch Dune Meadows.
+- [`dune.taxon`](https://paulesantos.github.io/veganrs/reference/dune.taxon.md)
+  [`dune.phylodis`](https://paulesantos.github.io/veganrs/reference/dune.taxon.md)
+  : Taxonomic Classification and Phylogeny of Dune Meadow Species
+- [`varechem`](https://paulesantos.github.io/veganrs/reference/varechem.md)
+  [`varespec`](https://paulesantos.github.io/veganrs/reference/varechem.md)
+  : Vegetation and environment in lichen pastures
+- [`BCI`](https://paulesantos.github.io/veganrs/reference/BCI.md)
+  [`BCI.env`](https://paulesantos.github.io/veganrs/reference/BCI.md) :
+  Barro Colorado Island Tree Counts
+
+## Additional Community Ecology Topics
+
+Additional inherited `vegan` documentation topics (accessible in
+`veganrs` via their `vrs_*` prefixed wrappers).
+
+- [`add1(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/add1.cca.md)
+  [`drop1(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/add1.cca.md)
+  : Add or Drop Single Terms to a Constrained Ordination Model
+- [`adipart()`](https://paulesantos.github.io/veganrs/reference/adipart.md)
+  [`hiersimu()`](https://paulesantos.github.io/veganrs/reference/adipart.md)
+  : Additive Diversity Partitioning and Hierarchical Null Model Testing
+- [`beals()`](https://paulesantos.github.io/veganrs/reference/beals.md)
+  [`swan()`](https://paulesantos.github.io/veganrs/reference/beals.md) :
+  Beals Smoothing and Degree of Absence
+- [`bgdispersal()`](https://paulesantos.github.io/veganrs/reference/bgdispersal.md)
+  : Coefficients of Biogeographical Dispersal Direction
+- [`bioenv()`](https://paulesantos.github.io/veganrs/reference/bioenv.md)
+  [`bioenvdist()`](https://paulesantos.github.io/veganrs/reference/bioenv.md)
+  : Best Subset of Environmental Variables with Maximum (Rank)
+  Correlation with Community Dissimilarities
+- [`biplot(`*`<rda>`*`)`](https://paulesantos.github.io/veganrs/reference/biplot.rda.md)
+  : PCA biplot
+- [`cascadeKM()`](https://paulesantos.github.io/veganrs/reference/cascadeKM.md)
+  [`cIndexKM()`](https://paulesantos.github.io/veganrs/reference/cascadeKM.md)
+  [`plot(`*`<cascadeKM>`*`)`](https://paulesantos.github.io/veganrs/reference/cascadeKM.md)
+  : K-means partitioning using a range of values of K
+- [`ordConstrained()`](https://paulesantos.github.io/veganrs/reference/cca.object.md)
+  [`ordiYbar()`](https://paulesantos.github.io/veganrs/reference/cca.object.md)
+  [`model.frame(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/cca.object.md)
+  [`model.matrix(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/cca.object.md)
+  [`weights(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/cca.object.md)
+  : Result Object from Constrained Ordination
+- [`CCorA()`](https://paulesantos.github.io/veganrs/reference/CCorA.md)
+  [`biplot(`*`<CCorA>`*`)`](https://paulesantos.github.io/veganrs/reference/CCorA.md)
+  : Canonical Correlation Analysis
+- [`clamtest()`](https://paulesantos.github.io/veganrs/reference/clamtest.md)
+  [`summary(`*`<clamtest>`*`)`](https://paulesantos.github.io/veganrs/reference/clamtest.md)
+  [`plot(`*`<clamtest>`*`)`](https://paulesantos.github.io/veganrs/reference/clamtest.md)
+  : Multinomial Species Classification Method (CLAM)
+- [`commsim()`](https://paulesantos.github.io/veganrs/reference/commsim.md)
+  [`make.commsim()`](https://paulesantos.github.io/veganrs/reference/commsim.md)
+  [`print(`*`<commsim>`*`)`](https://paulesantos.github.io/veganrs/reference/commsim.md)
+  : Create an Object for Null Model Algorithms
+- [`contribdiv()`](https://paulesantos.github.io/veganrs/reference/contribdiv.md)
+  [`plot(`*`<contribdiv>`*`)`](https://paulesantos.github.io/veganrs/reference/contribdiv.md)
+  : Contribution Diversity Approach
+- [`deviance(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/deviance.cca.md)
+  [`extractAIC(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/deviance.cca.md)
+  : Statistics Resembling Deviance and AIC for Constrained Ordination
+- [`dispindmorisita()`](https://paulesantos.github.io/veganrs/reference/dispindmorisita.md)
+  : Morisita index of intraspecific aggregation
+- [`dispweight()`](https://paulesantos.github.io/veganrs/reference/dispweight.md)
+  [`gdispweight()`](https://paulesantos.github.io/veganrs/reference/dispweight.md)
+  [`summary(`*`<dispweight>`*`)`](https://paulesantos.github.io/veganrs/reference/dispweight.md)
+  : Dispersion-based weighting of species counts
+- [`eventstar()`](https://paulesantos.github.io/veganrs/reference/eventstar.md)
+  : Scale Parameter at the Minimum of the Tsallis Evenness Profile
+- [`goodness()`](https://paulesantos.github.io/veganrs/reference/goodness.cca.md)
+  [`inertcomp()`](https://paulesantos.github.io/veganrs/reference/goodness.cca.md)
+  [`spenvcor()`](https://paulesantos.github.io/veganrs/reference/goodness.cca.md)
+  [`intersetcor()`](https://paulesantos.github.io/veganrs/reference/goodness.cca.md)
+  [`vif.cca()`](https://paulesantos.github.io/veganrs/reference/goodness.cca.md)
+  [`alias(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/goodness.cca.md)
+  : Diagnostic Tools for \[Constrained\] Ordination (CCA, RDA, DCA, CA,
+  PCA)
+- [`goodness(`*`<monoMDS>`*`)`](https://paulesantos.github.io/veganrs/reference/goodness.metaMDS.md)
+  [`goodness(`*`<isoMDS>`*`)`](https://paulesantos.github.io/veganrs/reference/goodness.metaMDS.md)
+  [`stressplot()`](https://paulesantos.github.io/veganrs/reference/goodness.metaMDS.md)
+  : Goodness of Fit and Shepard Plot for Nonmetric Multidimensional
+  Scaling
+- [`indpower()`](https://paulesantos.github.io/veganrs/reference/indpower.md)
+  : Indicator Power of Species
+- [`influence(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/influence.cca.md)
+  [`hatvalues(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/influence.cca.md)
+  [`rstandard(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/influence.cca.md)
+  [`rstudent(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/influence.cca.md)
+  [`cooks.distance(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/influence.cca.md)
+  [`sigma(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/influence.cca.md)
+  [`SSD(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/influence.cca.md)
+  [`estVar(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/influence.cca.md)
+  [`vcov(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/influence.cca.md)
+  [`qr(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/influence.cca.md)
+  [`df.residual(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/influence.cca.md)
+  : Linear Model Diagnostics for Constrained Ordination
+- [`isomap()`](https://paulesantos.github.io/veganrs/reference/isomap.md)
+  [`isomapdist()`](https://paulesantos.github.io/veganrs/reference/isomap.md)
+  [`summary(`*`<isomap>`*`)`](https://paulesantos.github.io/veganrs/reference/isomap.md)
+  [`plot(`*`<isomap>`*`)`](https://paulesantos.github.io/veganrs/reference/isomap.md)
+  : Isometric Feature Mapping Ordination
+- [`kendall.global()`](https://paulesantos.github.io/veganrs/reference/kendall.global.md)
+  [`kendall.post()`](https://paulesantos.github.io/veganrs/reference/kendall.global.md)
+  : Kendall coefficient of concordance
+- [`linestack()`](https://paulesantos.github.io/veganrs/reference/linestack.md)
+  : Plots One-dimensional Diagrams without Overwriting Labels
+- [`make.cepnames()`](https://paulesantos.github.io/veganrs/reference/make.cepnames.md)
+  : Abbreviates a Two-Part Botanical or Zoological Latin Name into
+  Character String
+- [`MDSaddpoints()`](https://paulesantos.github.io/veganrs/reference/MDSaddpoints.md)
+  [`dist2xy()`](https://paulesantos.github.io/veganrs/reference/MDSaddpoints.md)
+  : Add New Points to NMDS ordination
+- [`MDSrotate()`](https://paulesantos.github.io/veganrs/reference/MDSrotate.md)
+  : Rotate First MDS Dimension Parallel to an External Variable
+- [`mite`](https://paulesantos.github.io/veganrs/reference/mite.md)
+  [`mite.env`](https://paulesantos.github.io/veganrs/reference/mite.md)
+  [`mite.pcnm`](https://paulesantos.github.io/veganrs/reference/mite.md)
+  [`mite.xy`](https://paulesantos.github.io/veganrs/reference/mite.md) :
+  Oribatid Mite Data with Explanatory Variables
+- [`MOStest()`](https://paulesantos.github.io/veganrs/reference/MOStest.md)
+  [`plot(`*`<MOStest>`*`)`](https://paulesantos.github.io/veganrs/reference/MOStest.md)
+  [`fieller.MOStest()`](https://paulesantos.github.io/veganrs/reference/MOStest.md)
+  [`profile(`*`<MOStest>`*`)`](https://paulesantos.github.io/veganrs/reference/MOStest.md)
+  [`confint(`*`<MOStest>`*`)`](https://paulesantos.github.io/veganrs/reference/MOStest.md)
+  : Mitchell-Olds and Shaw Test for the Location of Quadratic Extreme
+- [`mso()`](https://paulesantos.github.io/veganrs/reference/mso.md)
+  [`msoplot()`](https://paulesantos.github.io/veganrs/reference/mso.md)
+  : Functions for performing and displaying a spatial partitioning of
+  cca or rda results
+- [`multipart()`](https://paulesantos.github.io/veganrs/reference/multipart.md)
+  : Multiplicative Diversity Partitioning
+- [`nestedchecker()`](https://paulesantos.github.io/veganrs/reference/nestedtemp.md)
+  [`nestedn0()`](https://paulesantos.github.io/veganrs/reference/nestedtemp.md)
+  [`nesteddisc()`](https://paulesantos.github.io/veganrs/reference/nestedtemp.md)
+  [`nestedtemp()`](https://paulesantos.github.io/veganrs/reference/nestedtemp.md)
+  [`nestednodf()`](https://paulesantos.github.io/veganrs/reference/nestedtemp.md)
+  [`nestedbetasor()`](https://paulesantos.github.io/veganrs/reference/nestedtemp.md)
+  [`nestedbetajac()`](https://paulesantos.github.io/veganrs/reference/nestedtemp.md)
+  [`plot(`*`<nestedtemp>`*`)`](https://paulesantos.github.io/veganrs/reference/nestedtemp.md)
+  [`plot(`*`<nestednodf>`*`)`](https://paulesantos.github.io/veganrs/reference/nestedtemp.md)
+  : Nestedness Indices for Communities of Islands or Patches
+- [`nobs(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/nobs.cca.md)
+  : Extract the Number of Observations from a vegan Fit.
+- [`norwegianShelf`](https://paulesantos.github.io/veganrs/reference/norwegianShelf.md)
+  : Norwegian Continental Shelf Macrofauna Data
+- [`nullmodel()`](https://paulesantos.github.io/veganrs/reference/nullmodel.md)
+  [`print(`*`<nullmodel>`*`)`](https://paulesantos.github.io/veganrs/reference/nullmodel.md)
+  [`simulate(`*`<nullmodel>`*`)`](https://paulesantos.github.io/veganrs/reference/nullmodel.md)
+  [`update(`*`<nullmodel>`*`)`](https://paulesantos.github.io/veganrs/reference/nullmodel.md)
+  [`print(`*`<simmat>`*`)`](https://paulesantos.github.io/veganrs/reference/nullmodel.md)
+  [`smbind()`](https://paulesantos.github.io/veganrs/reference/nullmodel.md)
+  : Null Model and Simulation
+- [`oecosimu()`](https://paulesantos.github.io/veganrs/reference/oecosimu.md)
+  [`summary(`*`<oecosimu>`*`)`](https://paulesantos.github.io/veganrs/reference/oecosimu.md)
+  [`as.ts(`*`<oecosimu>`*`)`](https://paulesantos.github.io/veganrs/reference/oecosimu.md)
+  [`toCoda()`](https://paulesantos.github.io/veganrs/reference/oecosimu.md)
+  : Evaluate Statistics with Null Models of Biological Communities
+- [`optspace()`](https://paulesantos.github.io/veganrs/reference/optspace.md)
+  : optspace: algorithm for matrix reconstruction from a partially
+  revealed set
+- [`ordiarrows()`](https://paulesantos.github.io/veganrs/reference/ordiarrows.md)
+  [`ordisegments()`](https://paulesantos.github.io/veganrs/reference/ordiarrows.md)
+  [`ordigrid()`](https://paulesantos.github.io/veganrs/reference/ordiarrows.md)
+  : Add Arrows and Line Segments to Ordination Diagrams
+- [`ordiArrowTextXY()`](https://paulesantos.github.io/veganrs/reference/ordiArrowTextXY.md)
+  [`ordiArrowMul()`](https://paulesantos.github.io/veganrs/reference/ordiArrowTextXY.md)
+  : Support Functions for Drawing Vectors
+- [`ordihull()`](https://paulesantos.github.io/veganrs/reference/ordihull.md)
+  [`ordiellipse()`](https://paulesantos.github.io/veganrs/reference/ordihull.md)
+  [`ordibar()`](https://paulesantos.github.io/veganrs/reference/ordihull.md)
+  [`ordispider()`](https://paulesantos.github.io/veganrs/reference/ordihull.md)
+  [`ordicluster()`](https://paulesantos.github.io/veganrs/reference/ordihull.md)
+  [`summary(`*`<ordihull>`*`)`](https://paulesantos.github.io/veganrs/reference/ordihull.md)
+  [`summary(`*`<ordiellipse>`*`)`](https://paulesantos.github.io/veganrs/reference/ordihull.md)
+  [`ordiareatest()`](https://paulesantos.github.io/veganrs/reference/ordihull.md)
+  [`summary(`*`<ordiareatest>`*`)`](https://paulesantos.github.io/veganrs/reference/ordihull.md)
+  : Display Groups or Factor Levels in Ordination Diagrams
+- [`ordilabel()`](https://paulesantos.github.io/veganrs/reference/ordilabel.md)
+  : Add Text on Non-transparent Label to an Ordination Plot.
+- [`ordiplot()`](https://paulesantos.github.io/veganrs/reference/ordiplot.md)
+  [`points(`*`<ordiplot>`*`)`](https://paulesantos.github.io/veganrs/reference/ordiplot.md)
+  [`text(`*`<ordiplot>`*`)`](https://paulesantos.github.io/veganrs/reference/ordiplot.md)
+  [`identify(`*`<ordiplot>`*`)`](https://paulesantos.github.io/veganrs/reference/ordiplot.md)
+  : Alternative plot and identify Functions for Ordination
+- [`ordipointlabel()`](https://paulesantos.github.io/veganrs/reference/ordipointlabel.md)
+  [`plot(`*`<ordipointlabel>`*`)`](https://paulesantos.github.io/veganrs/reference/ordipointlabel.md)
+  : Ordination Plots with Points and Optimized Locations for Text
+- [`ordistep()`](https://paulesantos.github.io/veganrs/reference/ordistep.md)
+  [`ordiR2step()`](https://paulesantos.github.io/veganrs/reference/ordistep.md)
+  : Choose a Model by Permutation Tests in Constrained Ordination
+- [`ordisurf()`](https://paulesantos.github.io/veganrs/reference/ordisurf.md)
+  [`calibrate(`*`<ordisurf>`*`)`](https://paulesantos.github.io/veganrs/reference/ordisurf.md)
+  [`plot(`*`<ordisurf>`*`)`](https://paulesantos.github.io/veganrs/reference/ordisurf.md)
+  : Fit and Plot Smooth Surfaces of Variables on Ordination.
+- [`orditorp()`](https://paulesantos.github.io/veganrs/reference/orditorp.md)
+  : Add Text or Points to Ordination Plots
+- [`pcnm()`](https://paulesantos.github.io/veganrs/reference/pcnm.md) :
+  Principal Coordinates of Neighbourhood Matrix
+- [`permatfull()`](https://paulesantos.github.io/veganrs/reference/permatfull.md)
+  [`permatswap()`](https://paulesantos.github.io/veganrs/reference/permatfull.md)
+  [`print(`*`<permat>`*`)`](https://paulesantos.github.io/veganrs/reference/permatfull.md)
+  [`summary(`*`<permat>`*`)`](https://paulesantos.github.io/veganrs/reference/permatfull.md)
+  [`print(`*`<summary.permat>`*`)`](https://paulesantos.github.io/veganrs/reference/permatfull.md)
+  [`plot(`*`<permat>`*`)`](https://paulesantos.github.io/veganrs/reference/permatfull.md)
+  [`lines(`*`<permat>`*`)`](https://paulesantos.github.io/veganrs/reference/permatfull.md)
+  [`as.ts(`*`<permat>`*`)`](https://paulesantos.github.io/veganrs/reference/permatfull.md)
+  [`toCoda(`*`<permat>`*`)`](https://paulesantos.github.io/veganrs/reference/permatfull.md)
+  : Matrix Permutation Algorithms for Presence-Absence and Count Data
+- [`permutations`](https://paulesantos.github.io/veganrs/reference/permutations.md)
+  : Permutation tests in Vegan
+- [`permutest(`*`<betadisper>`*`)`](https://paulesantos.github.io/veganrs/reference/permutest.betadisper.md)
+  : Permutation test of multivariate homogeneity of groups dispersions
+  (variances)
+- [`plot(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/plot.cca.md)
+  [`text(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/plot.cca.md)
+  [`points(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/plot.cca.md)
+  [`scores(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/plot.cca.md)
+  [`scores(`*`<rda>`*`)`](https://paulesantos.github.io/veganrs/reference/plot.cca.md)
+  [`summary(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/plot.cca.md)
+  [`labels(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/plot.cca.md)
+  : Plot or Extract Results of Constrained Correspondence Analysis or
+  Redundancy Analysis
+- [`prc()`](https://paulesantos.github.io/veganrs/reference/prc.md)
+  [`summary(`*`<prc>`*`)`](https://paulesantos.github.io/veganrs/reference/prc.md)
+  [`plot(`*`<prc>`*`)`](https://paulesantos.github.io/veganrs/reference/prc.md)
+  : Principal Response Curves for Treatments with Repeated Observations
+- [`fitted(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/predict.cca.md)
+  [`fitted(`*`<capscale>`*`)`](https://paulesantos.github.io/veganrs/reference/predict.cca.md)
+  [`residuals(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/predict.cca.md)
+  [`predict(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/predict.cca.md)
+  [`predict(`*`<rda>`*`)`](https://paulesantos.github.io/veganrs/reference/predict.cca.md)
+  [`predict(`*`<dbrda>`*`)`](https://paulesantos.github.io/veganrs/reference/predict.cca.md)
+  [`predict(`*`<decorana>`*`)`](https://paulesantos.github.io/veganrs/reference/predict.cca.md)
+  [`calibrate()`](https://paulesantos.github.io/veganrs/reference/predict.cca.md)
+  [`coef(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/predict.cca.md)
+  : Prediction Tools for \[Constrained\] Ordination (CCA, RDA, DCA, CA,
+  PCA)
+- [`pyrifos`](https://paulesantos.github.io/veganrs/reference/pyrifos.md)
+  : Response of Aquatic Invertebrates to Insecticide Treatment
+- [`radfit()`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`rad.null()`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`rad.preempt()`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`rad.lognormal()`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`rad.zipf()`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`rad.zipfbrot()`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`predict(`*`<radline>`*`)`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`plot(`*`<radfit>`*`)`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`plot(`*`<radfit.frame>`*`)`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`plot(`*`<radline>`*`)`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`radlattice()`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`lines(`*`<radfit>`*`)`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`points(`*`<radfit>`*`)`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`as.rad()`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  [`plot(`*`<rad>`*`)`](https://paulesantos.github.io/veganrs/reference/radfit.md)
+  : Rank – Abundance or Dominance / Diversity Models
+- [`rankindex()`](https://paulesantos.github.io/veganrs/reference/rankindex.md)
+  : Compares Dissimilarity Indices for Gradient Detection
+- [`read.cep()`](https://paulesantos.github.io/veganrs/reference/read.cep.md)
+  : Reads a CEP (Canoco) data file
+- [`reorder(`*`<hclust>`*`)`](https://paulesantos.github.io/veganrs/reference/reorder.hclust.md)
+  [`rev(`*`<hclust>`*`)`](https://paulesantos.github.io/veganrs/reference/reorder.hclust.md)
+  [`scores(`*`<hclust>`*`)`](https://paulesantos.github.io/veganrs/reference/reorder.hclust.md)
+  [`cutreeord()`](https://paulesantos.github.io/veganrs/reference/reorder.hclust.md)
+  : Reorder a Hierarchical Clustering Tree
+- [`RsquareAdj()`](https://paulesantos.github.io/veganrs/reference/RsquareAdj.md)
+  : Adjusted R-square
+- [`screeplot(`*`<cca>`*`)`](https://paulesantos.github.io/veganrs/reference/screeplot.cca.md)
+  [`screeplot(`*`<decorana>`*`)`](https://paulesantos.github.io/veganrs/reference/screeplot.cca.md)
+  [`screeplot(`*`<prcomp>`*`)`](https://paulesantos.github.io/veganrs/reference/screeplot.cca.md)
+  [`screeplot(`*`<princomp>`*`)`](https://paulesantos.github.io/veganrs/reference/screeplot.cca.md)
+  [`bstick()`](https://paulesantos.github.io/veganrs/reference/screeplot.cca.md)
+  : Screeplots for Ordination Results and Broken Stick Distributions
+- [`simper()`](https://paulesantos.github.io/veganrs/reference/simper.md)
+  [`summary(`*`<simper>`*`)`](https://paulesantos.github.io/veganrs/reference/simper.md)
+  : Similarity Percentages
+- [`simulate(`*`<rda>`*`)`](https://paulesantos.github.io/veganrs/reference/simulate.rda.md)
+  : Simulate Responses with Gaussian Error or Permuted Residuals for
+  Constrained Ordination
+- [`sipoo`](https://paulesantos.github.io/veganrs/reference/sipoo.md)
+  [`sipoo.map`](https://paulesantos.github.io/veganrs/reference/sipoo.md)
+  : Birds in the Archipelago of Sipoo (Sibbo and Borgå)
+- [`sppscores()`](https://paulesantos.github.io/veganrs/reference/sppscores.md)
+  [`` `sppscores<-`() ``](https://paulesantos.github.io/veganrs/reference/sppscores.md)
+  : Add or Replace Species Scores in Distance-Based Ordination
+- [`SSarrhenius()`](https://paulesantos.github.io/veganrs/reference/SSarrhenius.md)
+  [`SSgleason()`](https://paulesantos.github.io/veganrs/reference/SSarrhenius.md)
+  [`SSgitay()`](https://paulesantos.github.io/veganrs/reference/SSarrhenius.md)
+  [`SSlomolino()`](https://paulesantos.github.io/veganrs/reference/SSarrhenius.md)
+  : Self-Starting nls Species-Area Models
+- [`stressplot(`*`<wcmdscale>`*`)`](https://paulesantos.github.io/veganrs/reference/stressplot.wcmdscale.md)
+  : Display Ordination Distances Against Observed Distances in
+  Eigenvector Ordinations
+- [`taxondive()`](https://paulesantos.github.io/veganrs/reference/taxondive.md)
+  [`taxa2dist()`](https://paulesantos.github.io/veganrs/reference/taxondive.md)
+  : Indices of Taxonomic Diversity and Distinctness
+- [`tolerance()`](https://paulesantos.github.io/veganrs/reference/tolerance.md)
+  : Species tolerances and sample heterogeneities.
+- [`treedive()`](https://paulesantos.github.io/veganrs/reference/treedive.md)
+  [`treeheight()`](https://paulesantos.github.io/veganrs/reference/treedive.md)
+  [`treedist()`](https://paulesantos.github.io/veganrs/reference/treedive.md)
+  : Functional Diversity and Community Distances from Species Trees
+- [`vegan-deprecated`](https://paulesantos.github.io/veganrs/reference/vegan-deprecated.md)
+  : Deprecated Functions in vegan package
+- [`ordiParseFormula()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`ordiTerminfo()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`ordiNAexclude()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`ordiNApredict()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`ordiArgAbsorber()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`centroids.cca()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`getPermuteMatrix()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`howHead()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`pasteCall()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`veganCovEllipse()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`veganMahatrans()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`hierParseFormula()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`GowerDblcen()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`addLingoes()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  [`addCailliez()`](https://paulesantos.github.io/veganrs/reference/vegan-internal.md)
+  : Internal vegan functions
+- [`veganrs-package`](https://paulesantos.github.io/veganrs/reference/vegan-package.md)
+  [`veganrs`](https://paulesantos.github.io/veganrs/reference/vegan-package.md)
+  [`vegan`](https://paulesantos.github.io/veganrs/reference/vegan-package.md)
+  : Community Ecology Package: Ordination, Diversity and Dissimilarities
+- [`vegemite()`](https://paulesantos.github.io/veganrs/reference/vegemite.md)
+  [`tabasco()`](https://paulesantos.github.io/veganrs/reference/vegemite.md)
+  [`coverscale()`](https://paulesantos.github.io/veganrs/reference/vegemite.md)
+  : Display Compact Ordered Community Tables
+- [`wcmdscale()`](https://paulesantos.github.io/veganrs/reference/wcmdscale.md)
+  [`plot(`*`<wcmdscale>`*`)`](https://paulesantos.github.io/veganrs/reference/wcmdscale.md)
+  [`scores(`*`<wcmdscale>`*`)`](https://paulesantos.github.io/veganrs/reference/wcmdscale.md)
+  : Weighted Classical (Metric) Multidimensional Scaling
+
+# Articles
+
+### All vignettes
+
+- [Design decisions and
+  implementation](https://paulesantos.github.io/veganrs/articles/decision-vegan.md):
+- [Diversity analysis in
+  vegan](https://paulesantos.github.io/veganrs/articles/diversity-vegan.md):
+- [UNKNOWN
+  TITLE](https://paulesantos.github.io/veganrs/articles/FAQ-vegan.md):
+- [Introduction to ordination in
+  vegan](https://paulesantos.github.io/veganrs/articles/intro-vegan.md):
+- [Partition of
+  Variation](https://paulesantos.github.io/veganrs/articles/partitioning.md):
+- [Advanced Ordination, PERMANOVA, and Restricted Permutations with
+  veganrs](https://paulesantos.github.io/veganrs/articles/veganrs-advanced-ordination.md):
+- [Benchmark: Classic vegan (C/Fortran) vs veganrs
+  (Rust)](https://paulesantos.github.io/veganrs/articles/veganrs-benchmark.md):
+- [Tidy Workflow with
+  veganrs](https://paulesantos.github.io/veganrs/articles/veganrs-tidy-workflow.md):
