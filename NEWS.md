@@ -1,3 +1,27 @@
+# veganrs 0.1.0
+
+## Major Changes
+
+* **100% Rust native backend**: reimplemented all performance-critical C and
+  Fortran kernels from classic `vegan` 2.8-0 (`vegdist`, `goffactor`/`wcentre`,
+  `pnpoly`, `data2hill`, `stepacross`/`stepabyss`/`dijkstra`/`prim`, `getF`,
+  `nestedness`, `decorana`, and `monoMDS`) in a zero-dependency Rust static
+  library (`src/rust/vegan_rs`) exposed via a stable C-ABI.
+* **Zero-conflict `vrs_*` public API**: all exported functions and returned
+  non-base S3 classes use the `vrs_` prefix so `veganrs` can coexist cleanly
+  alongside CRAN `vegan` with zero function masking and zero S3 method
+  collisions.
+* **Tidyverse integration**: added pipe-friendly helpers (`vrs_backend()`,
+  `vrs_dist()`, `vrs_tidy_dist()`, `vrs_diversity()`, `vrs_specnumber()`,
+  `vrs_scores()`, `vrs_eigenvals()`) and `generics::tidy()`,
+  `generics::glance()`, and `generics::augment()` S3 methods on `vrs_*`
+  classes.
+* **Documentation & benchmarks**: added HTML vignettes in English covering the
+  tidy workflow, advanced ordination/PERMANOVA, and reproducible benchmarks
+  against classic `vegan`, plus `pkgdown` site configuration.
+
+---
+
 # vegan 2.8-0
 
 ## New Functions
