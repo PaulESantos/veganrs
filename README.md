@@ -7,17 +7,16 @@
 [**vegan**](https://github.com/vegandevs/vegan) community ecology
 package. All performance-critical C and Fortran numerical kernels from
 classic `vegan` have been reimplemented in a zero-dependency Rust
-`staticlib` (`src/rust/vegan_rs`) exposed through a stable C-ABI. All
-exported functions and S3 classes use the `vrs_` prefix, so **veganrs**
-can be attached alongside CRAN `vegan` with **zero function masking and
-zero S3 method collisions**.
+exposed through a stable C-ABI. All exported functions and S3 classes
+use the `vrs_` prefix, so **veganrs** can be attached alongside CRAN
+`vegan` with **zero function masking and zero S3 method collisions**.
 
 In addition to the Rust backend, **veganrs** provides a
 tidyverse-friendly API:
 
 1.  **Rust-accelerated native backend**: replaces classic `vegan`
-    C/Fortran routines with a zero-dependency Rust static library
-    (`src/rust/vegan_rs`) linked via C-ABI.
+    C/Fortran routines with a zero-dependency Rust static library linked
+    via C-ABI.
 2.  **Tidyverse design principles**: pipe-friendly (`|>`) functions with
     the `vrs_` prefix returning type-stable `tibble` outputs in
     `snake_case`, plus `generics::tidy()`, `generics::glance()`, and
@@ -225,21 +224,3 @@ augment(ord, data = dune.env, choices = 1:2)
 #> 19   3.7 5        NM         Hayfield 0      19     -0.594   -2.50 
 #> 20   3.5 5        NM         Hayfield 0      20     -2.35    -1.57
 ```
-
-## Articles & Benchmarks
-
-- **Getting Started**: Tidy workflow with `vrs_*` helpers and `generics`
-  methods (`vignettes/veganrs-tidy-workflow.Rmd`)
-- **Advanced Ordination & PERMANOVA**: RDA, CCA, dbRDA, and restricted
-  permutations with `permute::how()` inspired by
-  [`gavinsimpson/esa-advanced-vegan`](https://github.com/gavinsimpson/esa-advanced-vegan)
-  (`vignettes/veganrs-advanced-ordination.Rmd`)
-- **Benchmark**: Expanded reproducible speed and numerical-equivalence
-  suite comparing classic `vegan` (C/Fortran) and `veganrs` (Rust)
-  across `vegdist`, graph traversal, rarefaction/diversity, permutation
-  tests, `decorana`, and `monoMDS` (`vignettes/veganrs-benchmark.Rmd`)
-
-## License & Attribution
-
-Licensed under **GPL-2**. Derived from **vegan** by Jari Oksanen, Gavin
-L. Simpson, and all original `vegan` contributors (see `DESCRIPTION`).
